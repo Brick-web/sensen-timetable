@@ -1,34 +1,47 @@
 package ren.hieu.sensenapp.widget
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
-import ren.hieu.sensenapp.R
+import ren.hieu.sensenapp.domain.Appearance
+import ren.hieu.sensenapp.domain.CardStyle
+import ren.hieu.sensenapp.ui.theme.AppearanceColors
 
-/**
- * 小组件配色：通过 values / values-night 资源随系统浅色、深色（含定时深色）切换。
- */
-object ScheduleWidgetGlanceColors {
-    val bgOuter = ColorProvider(R.color.widget_bg_outer)
-    val bgInner = ColorProvider(R.color.widget_bg_inner)
-    val textPrimary = ColorProvider(R.color.widget_text_primary)
-    val textSecondary = ColorProvider(R.color.widget_text_secondary)
-    val accent = ColorProvider(R.color.widget_accent)
-    val accentSoft = ColorProvider(R.color.widget_accent_soft)
-    val textPast = ColorProvider(R.color.widget_text_past)
-    val barPast = ColorProvider(R.color.widget_bar_past)
-    val rowCurrentBg = ColorProvider(R.color.widget_row_current_bg)
-    val gridLine = ColorProvider(R.color.widget_grid_line)
-    val headerBg = ColorProvider(R.color.widget_header_bg)
-    val todayBg = ColorProvider(R.color.widget_today_bg)
-    val todayBgSoft = ColorProvider(R.color.widget_today_bg_soft)
-    val chipText = ColorProvider(R.color.widget_chip_text)
-    val bannerBg = ColorProvider(R.color.widget_banner_bg)
-    val bannerText = ColorProvider(R.color.widget_banner_text)
-    val titleBadgeBg = ColorProvider(R.color.widget_title_badge_bg)
+// 跟随系统时由桌面选择日间/夜间颜色。指定模式时两套颜色相同。
+internal class WidgetColors(appearance: Appearance) {
+    private val day = AppearanceColors(appearance, systemDark = false)
+    private val night = AppearanceColors(appearance, systemDark = true)
+    private fun provider(color: (AppearanceColors) -> Color) = ColorProvider(color(day), color(night))
+
+    val bgInner = provider { it.background }
+    val textPrimary = provider { it.primary }
+    val textSecondary = provider { it.secondary }
+    val accent = provider { it.accent }
+    val accentSoft = provider { it.accent.copy(alpha = 0.55f) }
+    val textPast = provider { it.pastText }
+    val barPast = provider { it.separator }
+    val rowCurrentBg = provider { it.highlight }
+    val todayBgSoft = provider { it.highlight }
+    val chipText = provider { it.onAccent }
+    val bannerBg = provider { it.highlight }
+    val bannerText = provider { it.primary }
+
+    fun courseFill(index: Int) = provider { it.course(index).fill }
+    fun courseInk(index: Int) = provider { it.course(index).ink }
+    fun courseBorder(index: Int): ColorProvider? =
+        if (day.appearance.cardStyle == CardStyle.Outline) {
+            provider { requireNotNull(it.course(index).border) }
+        } else null
 }
 
-/** 预留统一入口；主题色由 [ScheduleWidgetGlanceColors] 的资源夜模式解析。 */
+internal val LocalWidgetColors = staticCompositionLocalOf { WidgetColors(Appearance()) }
+
 @Composable
-fun ScheduleGlanceTheme(content: @Composable () -> Unit) {
-    content()
+internal fun ScheduleGlanceTheme(appearance: Appearance, content: @Composable () -> Unit) {
+    val colors = remember(appearance) { WidgetColors(appearance) }
+    CompositionLocalProvider(LocalWidgetColors provides colors, content = content)
 }

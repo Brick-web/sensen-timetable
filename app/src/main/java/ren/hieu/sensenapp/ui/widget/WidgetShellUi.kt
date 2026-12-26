@@ -9,10 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-
-private val WidgetSurface = Color.White
+import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
 
 @Composable
 fun WidgetShellCard(
@@ -24,7 +22,7 @@ fun WidgetShellCard(
             .fillMaxWidth()
             .wrapContentHeight()
             .clip(RoundedCornerShape(20.dp))
-            .background(WidgetSurface)
+            .background(LocalAppearanceColors.current.background)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         content()

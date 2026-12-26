@@ -1,13 +1,22 @@
 package ren.hieu.sensenapp.data.prefs
 
 import android.content.Context
+import ren.hieu.sensenapp.domain.Appearance
 
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("sensen_settings", Context.MODE_PRIVATE)
 
-    var courseCardStyle: String
-        get() = prefs.getString(KEY_CARD_STYLE, "classic") ?: "classic"
-        set(value) = prefs.edit().putString(KEY_CARD_STYLE, value).apply()
+    var appearance: Appearance
+        get() = Appearance.fromIds(
+            prefs.getString(KEY_PRESET, null),
+            prefs.getString(KEY_CARD_STYLE, null),
+            prefs.getString(KEY_THEME_MODE, null),
+        )
+        set(value) = prefs.edit()
+            .putString(KEY_PRESET, value.preset.id)
+            .putString(KEY_CARD_STYLE, value.cardStyle.id)
+            .putString(KEY_THEME_MODE, value.mode.id)
+            .apply()
 
     var classReminderEnabled: Boolean
         get() = prefs.getBoolean(KEY_CLASS_REMINDER, false)
@@ -22,6 +31,8 @@ class SettingsStore(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_HOLIDAY_ADJUSTMENTS, value).apply()
 
     companion object {
+        private const val KEY_PRESET = "appearance_preset"
+        private const val KEY_THEME_MODE = "appearance_mode"
         private const val KEY_CARD_STYLE = "course_card_style"
         private const val KEY_CLASS_REMINDER = "class_reminder_enabled"
         private const val KEY_REMINDER_MINUTES = "class_reminder_minutes"

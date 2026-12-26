@@ -5,6 +5,7 @@ import ren.hieu.sensenapp.SenSenApplication
 import ren.hieu.sensenapp.data.model.TodaySchedule
 import ren.hieu.sensenapp.data.network.ApiClient
 import ren.hieu.sensenapp.data.prefs.RemoteConfigStore
+import ren.hieu.sensenapp.domain.Appearance
 import ren.hieu.sensenapp.domain.CurriculumWeekBuilder
 import ren.hieu.sensenapp.domain.TodayCourseGrouper
 import ren.hieu.sensenapp.domain.ScheduleCalculator
@@ -13,11 +14,13 @@ import java.time.LocalDate
 data class WidgetPresentation(
     val bannerText: String?,
     val noClassHintOverride: String?,
+    val appearance: Appearance = Appearance(),
 )
 
 fun loadWidgetPresentation(context: Context): WidgetPresentation {
     val store = RemoteConfigStore(context.applicationContext, ApiClient.moshi)
     return WidgetPresentation(
+        appearance = (context.applicationContext as SenSenApplication).container.settingsStore.appearance,
         bannerText = store.activeBanner(),
         noClassHintOverride = store.activeNoClassHint(),
     )

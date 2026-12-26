@@ -19,7 +19,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,9 +55,16 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            SenSenSchoolTheme {
-                val vm: ScheduleViewModel = viewModel(factory = factory)
-                val uiState by vm.uiState.collectAsState()
+            val vm: ScheduleViewModel = viewModel(factory = factory)
+            val uiState by vm.uiState.collectAsState()
+            val dark = uiState.appearance.mode.isDark(isSystemInDarkTheme())
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            SenSenSchoolTheme(uiState.appearance) {
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                     vm.refreshForCurrentDate(returnToToday = true)
                     ren.hieu.sensenapp.widget.WidgetRefreshWorker.enqueue(applicationContext)
@@ -155,8 +164,8 @@ class MainActivity : ComponentActivity() {
                     onOpenWeekPicker = vm::openWeekPicker,
                     onCloseWeekPicker = vm::closeWeekPicker,
                     onSelectWeek = vm::setWeek,
-                    onCloseStyleSheet = vm::closeStyleSheet,
-                    onSelectStyle = vm::selectCardStyle,
+                    onCloseAppearance = vm::closeAppearance,
+                    onApplyAppearance = vm::applyAppearance,
                     onCourseClick = vm::openCourseDetail,
                     onBlankCellClick = vm::openBlankCourseEditor,
                     onSaveCourse = vm::saveCourse,
@@ -164,7 +173,7 @@ class MainActivity : ComponentActivity() {
                     onCloseCourseEditor = vm::closeCourseEditor,
                     onOpenSettings = vm::openSettingsSheet,
                     onCloseSettings = vm::closeSettingsSheet,
-                    onOpenStyleFromSettings = vm::openStyleFromSettings,
+                    onOpenAppearance = vm::openAppearance,
                     onOpenHolidaySettings = vm::openHolidaySettings,
                     onCloseHolidaySettings = vm::closeHolidaySettings,
                     onOpenTermSettings = vm::openTermSettings,

@@ -47,6 +47,7 @@ fun TermSettingsSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = IosGroupedBg,
+        contentColor = IosLabel,
         shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
     ) {
         Column(

@@ -19,20 +19,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ren.hieu.sensenapp.domain.GridCourse
+import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
 import ren.hieu.sensenapp.ui.theme.SenSenAccent
 import ren.hieu.sensenapp.ui.theme.SenSenGridLine
 import ren.hieu.sensenapp.ui.theme.SenSenTextPrimary
 import ren.hieu.sensenapp.ui.theme.SenSenTextSecondary
 import ren.hieu.sensenapp.widget.WeekWidgetData
 
-private val TodayColumnBg = Color(0xFFEEF4FF)
 private val WeekHeaderCellHeight = 34.dp
 
 @Composable
@@ -78,7 +77,7 @@ private fun WeekGridHeader(data: WeekWidgetData) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFFFAFAFA))
+            .background(LocalAppearanceColors.current.header)
             .padding(vertical = 6.dp),
     ) {
         (1..7).forEach { day ->
@@ -90,7 +89,7 @@ private fun WeekGridHeader(data: WeekWidgetData) {
                     .height(WeekHeaderCellHeight)
                     .padding(horizontal = 1.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isToday) TodayColumnBg else Color(0xFFFAFAFA)),
+                    .background(if (isToday) LocalAppearanceColors.current.highlight else LocalAppearanceColors.current.header),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -121,7 +120,7 @@ private fun WeekGridBody(data: WeekWidgetData) {
             .height(132.dp)
             .border(1.dp, SenSenGridLine, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.White),
+            .background(LocalAppearanceColors.current.background),
     ) {
         (1..7).forEach { day ->
             val isToday = day == data.todayWeekday
@@ -132,7 +131,7 @@ private fun WeekGridBody(data: WeekWidgetData) {
                     .weight(1f)
                     .fillMaxHeight()
                     .then(
-                        if (isToday) Modifier.background(TodayColumnBg.copy(alpha = 0.35f))
+                        if (isToday) Modifier.background(LocalAppearanceColors.current.highlight.copy(alpha = 0.35f))
                         else Modifier,
                     )
                     .padding(horizontal = 2.dp, vertical = 4.dp),
@@ -173,12 +172,13 @@ private fun WeekGridBody(data: WeekWidgetData) {
 
 @Composable
 private fun WeekCourseChip(course: GridCourse) {
-    val chipColor = course.color.copy(alpha = 0.92f)
+    val card = LocalAppearanceColors.current.course(course.colorIndex)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
-            .background(chipColor)
+            .background(card.fill)
+            .then(if (card.border != null) Modifier.border(1.dp, card.border, RoundedCornerShape(4.dp)) else Modifier)
             .padding(horizontal = 2.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -186,7 +186,7 @@ private fun WeekCourseChip(course: GridCourse) {
             text = course.title,
             fontSize = 8.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            color = card.ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             lineHeight = 9.sp,

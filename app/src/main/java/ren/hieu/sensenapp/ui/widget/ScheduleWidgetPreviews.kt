@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ren.hieu.sensenapp.data.model.CourseEventDto
@@ -123,7 +122,7 @@ private fun WeekScheduleWidgetPreview() {
                             startPeriod = 1,
                             endPeriod = 2,
                             span = 2,
-                            color = Color(0xFF2F7AF0),
+                            colorIndex = 0,
                         ),
                         GridCourse(
                             id = "2",
@@ -134,7 +133,7 @@ private fun WeekScheduleWidgetPreview() {
                             startPeriod = 5,
                             endPeriod = 6,
                             span = 2,
-                            color = Color(0xFF10B981),
+                            colorIndex = 1,
                         ),
                     ),
                     listOf(),
@@ -148,7 +147,7 @@ private fun WeekScheduleWidgetPreview() {
                             startPeriod = 3,
                             endPeriod = 4,
                             span = 2,
-                            color = Color(0xFFF59E0B),
+                            colorIndex = 2,
                         ),
                     ),
                     listOf(),

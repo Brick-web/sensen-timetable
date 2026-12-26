@@ -16,10 +16,8 @@ class WeekScheduleGlanceWidget : GlanceAppWidget() {
         val week = loadWeekForWidget(context)
         val presentation = loadWidgetPresentation(context)
         provideContent {
-            ScheduleGlanceTheme {
-                RefreshingWidgetContent(context, week, presentation, { loadWeekForWidget(context) }) { data, style ->
-                    GlanceWeekScheduleContent(data, style)
-                }
+            RefreshingWidgetContent(context, week, presentation, { loadWeekForWidget(context) }) { data, style ->
+                GlanceWeekScheduleContent(data, style)
             }
         }
     }

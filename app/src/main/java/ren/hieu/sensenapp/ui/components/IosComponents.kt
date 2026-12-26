@@ -39,22 +39,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ren.hieu.sensenapp.R
 import ren.hieu.sensenapp.ui.theme.IosBlue
-import ren.hieu.sensenapp.ui.theme.IosGreen
+import ren.hieu.sensenapp.ui.theme.SenSenOnAccent
 import ren.hieu.sensenapp.ui.theme.IosPressed
 import ren.hieu.sensenapp.ui.theme.IosSwitchOff
 
 /** iOS 设置列表按压：触点处灰色水波纹，松手恢复。 */
 fun Modifier.iosPressable(
     enabled: Boolean = true,
-    pressedColor: Color = IosPressed,
+    pressedColor: Color? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
-    val indication = ripple(color = pressedColor, bounded = true)
+    val indication = ripple(color = pressedColor ?: IosPressed, bounded = true)
     this
         .indication(interaction, indication)
         .clickable(
@@ -71,7 +72,7 @@ fun IosSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val trackColor by animateColorAsState(if (checked) IosGreen else IosSwitchOff, label = "track")
+    val trackColor by animateColorAsState(if (checked) IosBlue else IosSwitchOff, label = "track")
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 22.dp else 2.dp,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
@@ -95,7 +96,7 @@ fun IosSwitch(
     ) {
         Box(
             Modifier
-                .offset(x = thumbOffset)
+                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                 .size(27.dp)
                 .shadow(elevation = 2.dp, shape = CircleShape)
                 .background(Color.White, CircleShape),
@@ -133,11 +134,11 @@ fun IosPrimaryButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Color.White,
+                color = SenSenOnAccent,
                 strokeWidth = 2.dp,
             )
         } else {
-            Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = SenSenOnAccent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -50,6 +50,7 @@ import ren.hieu.sensenapp.ui.theme.IosRed
 import ren.hieu.sensenapp.ui.theme.IosSecondaryLabel
 import ren.hieu.sensenapp.ui.theme.IosTertiaryLabel
 import ren.hieu.sensenapp.ui.theme.SenSenAccent
+import ren.hieu.sensenapp.ui.theme.SenSenOnAccent
 
 private const val SELECTABLE_WEEKS = 20
 
@@ -85,6 +86,7 @@ fun CourseEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = IosGroupedBg,
+        contentColor = IosLabel,
         shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
     ) {
         Column(
@@ -202,7 +204,7 @@ private fun WeekSelectionBlock(
                 Text(
                     text = week.toString(),
                     fontSize = 14.sp,
-                    color = if (active) Color.White else IosLabel,
+                    color = if (active) SenSenOnAccent else IosLabel,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (active) SenSenAccent else IosFieldBg)

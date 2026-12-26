@@ -3,7 +3,6 @@ package ren.hieu.sensenapp.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +19,7 @@ import ren.hieu.sensenapp.data.model.ScheduleExportDto
 import ren.hieu.sensenapp.data.prefs.SettingsStore
 import ren.hieu.sensenapp.data.repository.RemoteConfigRepository
 import ren.hieu.sensenapp.data.repository.ScheduleRepository
+import ren.hieu.sensenapp.domain.Appearance
 import ren.hieu.sensenapp.domain.CurriculumWeekBuilder
 import ren.hieu.sensenapp.domain.GridCourse
 import ren.hieu.sensenapp.ui.curriculum.CourseEditorRequest
@@ -36,7 +36,7 @@ data class ScheduleUiState(
     val weekDates: List<ren.hieu.sensenapp.domain.WeekDateCell> = emptyList(),
     val maxWeek: Int = 17,
     val showWeekPicker: Boolean = false,
-    val showStyleSheet: Boolean = false,
+    val showAppearance: Boolean = false,
     val courseEditor: CourseEditorRequest? = null,
     val showSettingsSheet: Boolean = false,
     val showHolidaySettings: Boolean = false,
@@ -47,7 +47,7 @@ data class ScheduleUiState(
     val holidays: HolidayCalendarDto? = null,
     val settingsSyncAction: SettingsSyncAction? = null,
     val settingsResultDialog: SettingsResultDialog? = null,
-    val cardStyle: String = "classic",
+    val appearance: Appearance = Appearance(),
 )
 
 class ScheduleViewModel(
@@ -59,7 +59,7 @@ class ScheduleViewModel(
     val updatePrompt = remoteConfigRepository.updatePrompt
     private val _uiState = MutableStateFlow(
         ScheduleUiState(
-            cardStyle = settingsStore.courseCardStyle,
+            appearance = settingsStore.appearance,
             classReminderEnabled = settingsStore.classReminderEnabled,
             holidayAdjustmentsEnabled = settingsStore.holidayAdjustmentsEnabled,
         ),
@@ -208,8 +208,6 @@ class ScheduleViewModel(
 
     fun openWeekPicker() = _uiState.update { it.copy(showWeekPicker = true) }
     fun closeWeekPicker() = _uiState.update { it.copy(showWeekPicker = false) }
-    fun openStyleSheet() = _uiState.update { it.copy(showStyleSheet = true) }
-    fun closeStyleSheet() = _uiState.update { it.copy(showStyleSheet = false) }
 
     fun openCourseDetail(course: GridCourse) {
         val export = _uiState.value.export
@@ -295,12 +293,12 @@ class ScheduleViewModel(
     fun openResetConfirm() = _uiState.update { it.copy(showResetConfirm = true) }
     fun closeResetConfirm() = _uiState.update { it.copy(showResetConfirm = false) }
 
-    fun openStyleFromSettings() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(showSettingsSheet = false) }
-            delay(280)
-            _uiState.update { it.copy(showStyleSheet = true) }
-        }
+    fun openAppearance() = _uiState.update {
+        it.copy(showSettingsSheet = false, showAppearance = true)
+    }
+
+    fun closeAppearance() = _uiState.update {
+        it.copy(showAppearance = false, showSettingsSheet = true)
     }
 
     fun closeWidgetSheet() = Unit
@@ -366,9 +364,11 @@ class ScheduleViewModel(
         }
     }
 
-    fun selectCardStyle(style: String) {
-        settingsStore.courseCardStyle = style
-        _uiState.update { it.copy(cardStyle = style, showStyleSheet = false, showSettingsSheet = false) }
+    fun applyAppearance(appearance: Appearance) {
+        val changed = _uiState.value.appearance != appearance
+        if (changed) settingsStore.appearance = appearance
+        _uiState.update { it.copy(appearance = appearance, showAppearance = false, showSettingsSheet = false) }
+        if (changed) viewModelScope.launch { repository.refreshWidgetAppearance() }
     }
 
     class Factory(

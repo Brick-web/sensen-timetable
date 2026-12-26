@@ -15,10 +15,8 @@ class FullDayScheduleGlanceWidget : GlanceAppWidget() {
         val today = loadTodayForWidget(context)
         val presentation = loadWidgetPresentation(context)
         provideContent {
-            ScheduleGlanceTheme {
-                RefreshingWidgetContent(context, today, presentation, { loadTodayForWidget(context) }) { data, style ->
-                    GlanceFullDayScheduleContent(data, style)
-                }
+            RefreshingWidgetContent(context, today, presentation, { loadTodayForWidget(context) }) { data, style ->
+                GlanceFullDayScheduleContent(data, style)
             }
         }
     }

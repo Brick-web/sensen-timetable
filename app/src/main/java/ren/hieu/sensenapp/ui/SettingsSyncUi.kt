@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ren.hieu.sensenapp.ui.theme.IosCardBg
 import ren.hieu.sensenapp.ui.theme.IosLabel
 import ren.hieu.sensenapp.ui.theme.SenSenAccent
 
@@ -54,7 +55,7 @@ fun SettingsSyncOverlay(action: SettingsSyncAction?) {
     ) {
         Column(
             modifier = Modifier
-                .background(Color.White, RoundedCornerShape(14.dp))
+                .background(IosCardBg, RoundedCornerShape(14.dp))
                 .padding(horizontal = 28.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

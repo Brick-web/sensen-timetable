@@ -1,6 +1,5 @@
 package ren.hieu.sensenapp.ui.curriculum
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,10 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -32,15 +29,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import ren.hieu.sensenapp.data.model.HolidayCalendarDto
 import ren.hieu.sensenapp.data.model.ScheduleExportDto
+import ren.hieu.sensenapp.domain.Appearance
 import ren.hieu.sensenapp.domain.CurriculumWeekBuilder
 import ren.hieu.sensenapp.domain.GridCourse
 import ren.hieu.sensenapp.domain.ScheduleCalculator
@@ -61,27 +56,25 @@ import ren.hieu.sensenapp.domain.WeekDateCell
 import ren.hieu.sensenapp.ui.ScheduleUiState
 import ren.hieu.sensenapp.ui.components.iosPressable
 import ren.hieu.sensenapp.ui.settings.HolidaySettingsSheet
+import ren.hieu.sensenapp.ui.settings.AppearanceSheet
 import ren.hieu.sensenapp.ui.settings.SettingsSheet
 import ren.hieu.sensenapp.ui.settings.TermSettingsSheet
 import ren.hieu.sensenapp.ui.theme.IosBlue
 import ren.hieu.sensenapp.ui.theme.IosCardBg
-import ren.hieu.sensenapp.ui.theme.IosGroupedBg
 import ren.hieu.sensenapp.ui.theme.IosLabel
 import ren.hieu.sensenapp.ui.theme.IosRed
 import ren.hieu.sensenapp.ui.theme.IosSecondaryLabel
 import ren.hieu.sensenapp.ui.theme.IosSeparator
+import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
+import ren.hieu.sensenapp.ui.theme.SenSenOnAccent
 import ren.hieu.sensenapp.ui.theme.SenSenAccent
 import ren.hieu.sensenapp.ui.theme.SenSenBg
 import ren.hieu.sensenapp.ui.theme.SenSenDayHeaderBg
 import ren.hieu.sensenapp.ui.theme.SenSenGridLine
-import ren.hieu.sensenapp.ui.theme.SenSenTextMuted
 import ren.hieu.sensenapp.ui.theme.SenSenTextPrimary
 import ren.hieu.sensenapp.ui.theme.SenSenTextSecondary
 import ren.hieu.sensenapp.ui.theme.SenSenToolbarBg
 import ren.hieu.sensenapp.ui.theme.SenSenToolbarBorder
-
-private val HolidayDateOff = Color(0xFFE53935)
-private val HolidayDateMakeup = Color(0xFFF57C00)
 
 private val periods = listOf(
     PeriodRow(1, "08:00", "08:45"),
@@ -107,8 +100,8 @@ fun CurriculumScreen(
     onOpenWeekPicker: () -> Unit,
     onCloseWeekPicker: () -> Unit,
     onSelectWeek: (Int) -> Unit,
-    onCloseStyleSheet: () -> Unit,
-    onSelectStyle: (String) -> Unit,
+    onCloseAppearance: () -> Unit,
+    onApplyAppearance: (Appearance) -> Unit,
     onCourseClick: (GridCourse) -> Unit,
     onBlankCellClick: (weekday: Int, period: Int) -> Unit,
     onSaveCourse: (ren.hieu.sensenapp.data.model.CourseEventDto) -> Unit,
@@ -116,7 +109,7 @@ fun CurriculumScreen(
     onCloseCourseEditor: () -> Unit,
     onOpenSettings: () -> Unit,
     onCloseSettings: () -> Unit,
-    onOpenStyleFromSettings: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onOpenHolidaySettings: () -> Unit,
     onCloseHolidaySettings: () -> Unit,
     onOpenTermSettings: () -> Unit,
@@ -135,7 +128,7 @@ fun CurriculumScreen(
 ) {
     val export = uiState.export
     if (export == null && uiState.isLoading) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(SenSenBg), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = SenSenAccent)
         }
         return
@@ -218,11 +211,11 @@ fun CurriculumScreen(
         )
     }
 
-    if (uiState.showStyleSheet) {
-        StyleSheet(
-            current = uiState.cardStyle,
-            onSelect = onSelectStyle,
-            onDismiss = onCloseStyleSheet,
+    if (uiState.showAppearance) {
+        AppearanceSheet(
+            current = uiState.appearance,
+            onSelect = onApplyAppearance,
+            onDismiss = onCloseAppearance,
         )
     }
 
@@ -239,7 +232,7 @@ fun CurriculumScreen(
     if (uiState.showSettingsSheet) {
         SettingsSheet(
             uiState = uiState,
-            onOpenStyle = onOpenStyleFromSettings,
+            onOpenAppearance = onOpenAppearance,
             onOpenHolidaySettings = onOpenHolidaySettings,
             onOpenTermSettings = onOpenTermSettings,
             onRefreshCloud = onRefreshCloud,
@@ -354,7 +347,7 @@ private fun ToolbarIconButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, fontSize = 22.sp, color = SenSenTextMuted, fontWeight = FontWeight.Light)
+        Text(text = text, fontSize = 22.sp, color = SenSenAccent, fontWeight = FontWeight.Light)
     }
 }
 
@@ -412,16 +405,14 @@ private fun WeekTimetable(
             (1..7).forEach { day ->
                 val dayIndex = day - 1
                 val dateCell = weekDates.getOrNull(dayIndex)
-                val columnCourses = if (export != null) {
-                    CurriculumWeekBuilder.coursesForColumn(
+                val columnCourses = remember(export, weekNum, day, holidays, applyHolidayAdjustments) {
+                    if (export == null) emptyList() else CurriculumWeekBuilder.coursesForColumn(
                         export = export,
                         weekNum = weekNum,
                         columnWeekday = day,
                         holidays = holidays,
                         applyHolidayAdjustments = applyHolidayAdjustments,
                     )
-                } else {
-                    emptyList()
                 }
                 val holidayHighlight = if (export != null) {
                     CurriculumWeekBuilder.columnHolidayHighlight(
@@ -469,8 +460,8 @@ private fun DayColumn(
     }.toSet()
     val cellInset = 2.dp
     val dateColor = when (holidayHighlight) {
-        ScheduleCalculator.DayHolidayHighlight.Off -> HolidayDateOff
-        ScheduleCalculator.DayHolidayHighlight.MakeupWork -> HolidayDateMakeup
+        ScheduleCalculator.DayHolidayHighlight.Off -> LocalAppearanceColors.current.error
+        ScheduleCalculator.DayHolidayHighlight.MakeupWork -> LocalAppearanceColors.current.makeup
         ScheduleCalculator.DayHolidayHighlight.None -> SenSenTextSecondary
     }
     Box(
@@ -524,25 +515,44 @@ private fun DayColumn(
         courses.forEach { course ->
             val top = headerHeight + rowHeight * (course.startPeriod - 1) + cellInset
             val height = rowHeight * course.span - cellInset * 2
-            Box(
+            CourseTile(
+                title = course.title,
+                room = course.room,
+                colorIndex = course.colorIndex,
+                onClick = { onCourseClick(course) },
                 modifier = Modifier
                     .padding(horizontal = cellInset)
                     .offset(y = top)
                     .height(height.coerceAtLeast(0.dp))
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(course.color)
-                    .clickable { onCourseClick(course) }
-                    .padding(horizontal = 2.5.dp, vertical = 4.dp),
-            ) {
-                CourseCardContent(title = course.title, room = course.room)
-            }
+                    .fillMaxWidth(),
+            )
         }
     }
 }
 
+@Composable
+internal fun CourseTile(
+    title: String,
+    room: String,
+    colorIndex: Int,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val card = LocalAppearanceColors.current.course(colorIndex)
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(card.fill)
+            .then(if (card.border != null) Modifier.border(1.dp, card.border, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 2.5.dp, vertical = 4.dp),
+    ) {
+        CourseCardContent(title = title, room = room, ink = card.ink)
+    }
+}
+
 private val cardTitleStyle = TextStyle(
-    color = Color.White,
     fontSize = 12.sp,
     lineHeight = 14.sp,
     fontWeight = FontWeight.SemiBold,
@@ -551,7 +561,6 @@ private val cardTitleStyle = TextStyle(
 )
 
 private val cardRoomStyle = TextStyle(
-    color = Color.White.copy(alpha = 0.92f),
     lineHeight = 1.18.em,
     letterSpacing = 0.sp,
     lineBreak = LineBreak.Simple,
@@ -562,19 +571,19 @@ private val cardRoomStyle = TextStyle(
  * 标题再使用剩余高度，放不下时省略。
  */
 @Composable
-private fun CourseCardContent(title: String, room: String) {
+private fun CourseCardContent(title: String, room: String, ink: Color) {
     Layout(
         modifier = Modifier.fillMaxSize(),
         content = {
             BasicText(
                 text = title,
-                style = cardTitleStyle,
+                style = cardTitleStyle.copy(color = ink),
                 overflow = TextOverflow.Ellipsis,
             )
             if (room.isNotBlank()) {
                 BasicText(
                     text = room,
-                    style = cardRoomStyle,
+                    style = cardRoomStyle.copy(color = ink),
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = 8.sp,
@@ -640,7 +649,7 @@ private fun WeekPickerSheet(
                             Text(
                                 "第${week}周",
                                 fontSize = 13.sp,
-                                color = if (active) Color.White else SenSenTextPrimary,
+                                color = if (active) SenSenOnAccent else SenSenTextPrimary,
                             )
                         }
                     }
@@ -650,83 +659,6 @@ private fun WeekPickerSheet(
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StyleSheet(
-    current: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val options = listOf(
-        "classic" to "经典",
-        "minimal" to "简约",
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = IosGroupedBg,
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-    ) {
-        Column(Modifier.navigationBarsPadding()) {
-            Text(
-                "卡片样式",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = IosLabel,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                textAlign = TextAlign.Center,
-            )
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(IosCardBg),
-            ) {
-                options.forEachIndexed { index, (id, label) ->
-                    if (index > 0) {
-                        Box(
-                            Modifier
-                                .padding(start = 16.dp)
-                                .fillMaxWidth()
-                                .height(0.5.dp)
-                                .background(IosSeparator),
-                        )
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .iosPressable { onSelect(id) }
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(label, fontSize = 17.sp, color = IosLabel, modifier = Modifier.weight(1f))
-                        if (current == id) Checkmark()
-                    }
-                }
-            }
-            Spacer(Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-private fun Checkmark() {
-    Canvas(Modifier.size(width = 16.dp, height = 12.dp)) {
-        val stroke = 2.2.dp.toPx()
-        val path = Path().apply {
-            moveTo(stroke / 2, size.height * 0.55f)
-            lineTo(size.width * 0.38f, size.height - stroke / 2)
-            lineTo(size.width - stroke / 2, stroke / 2)
-        }
-        drawPath(path, IosBlue, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

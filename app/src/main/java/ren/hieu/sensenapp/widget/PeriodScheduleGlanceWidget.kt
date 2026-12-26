@@ -15,10 +15,8 @@ class PeriodScheduleGlanceWidget : GlanceAppWidget() {
         val today = loadTodayForWidget(context)
         val presentation = loadWidgetPresentation(context)
         provideContent {
-            ScheduleGlanceTheme {
-                RefreshingWidgetContent(context, today, presentation, { loadTodayForWidget(context) }) { data, style ->
-                    GlancePeriodScheduleContent(data, style)
-                }
+            RefreshingWidgetContent(context, today, presentation, { loadTodayForWidget(context) }) { data, style ->
+                GlancePeriodScheduleContent(data, style)
             }
         }
     }

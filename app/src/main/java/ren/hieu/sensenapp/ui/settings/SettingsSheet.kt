@@ -45,6 +45,7 @@ import ren.hieu.sensenapp.ui.ScheduleUiState
 import ren.hieu.sensenapp.ui.components.AppBadge
 import ren.hieu.sensenapp.ui.components.IosSwitch
 import ren.hieu.sensenapp.ui.components.iosPressable
+import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
 import ren.hieu.sensenapp.ui.theme.IosBlue
 import ren.hieu.sensenapp.ui.theme.IosCardBg
 import ren.hieu.sensenapp.ui.theme.IosChevron
@@ -55,7 +56,6 @@ import ren.hieu.sensenapp.ui.theme.IosIndigo
 import ren.hieu.sensenapp.ui.theme.IosLabel
 import ren.hieu.sensenapp.ui.theme.IosOrange
 import ren.hieu.sensenapp.ui.theme.IosPink
-import ren.hieu.sensenapp.ui.theme.IosPurple
 import ren.hieu.sensenapp.ui.theme.IosRed
 import ren.hieu.sensenapp.ui.theme.IosSecondaryLabel
 import ren.hieu.sensenapp.ui.theme.IosSeparator
@@ -68,13 +68,11 @@ private val IconSize = 29.dp
 private val RowHorizontalPadding = 16.dp
 private val SeparatorInset = RowHorizontalPadding + IconSize + 14.dp
 
-private val cardStyleLabels = mapOf("classic" to "经典", "minimal" to "简约")
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     uiState: ScheduleUiState,
-    onOpenStyle: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onOpenHolidaySettings: () -> Unit,
     onOpenTermSettings: () -> Unit,
     onRefreshCloud: () -> Unit,
@@ -90,6 +88,7 @@ fun SettingsSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = IosGroupedBg,
+        contentColor = IosLabel,
         shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
         dragHandle = { SheetGrabber() },
     ) {
@@ -105,18 +104,17 @@ fun SettingsSheet(
             SectionHeader("课表")
             SettingsGroup {
                 SettingsRow(
-                    title = "卡片样式",
+                    title = "外观自定义",
                     icon = SettingsGlyph.Cards,
-                    iconColor = IosPurple,
-                    value = cardStyleLabels[uiState.cardStyle],
-                    showChevron = false,
-                    onClick = { /* 卡片样式选择暂时关闭 */ },
+                    iconColor = LocalAppearanceColors.current.iconFill,
+                    value = uiState.appearance.preset.label,
+                    onClick = onOpenAppearance,
                 )
                 RowSeparator()
                 SettingsRow(
                     title = stringResource(R.string.class_reminder_title),
                     icon = SettingsGlyph.Bell,
-                    iconColor = IosRed,
+                    iconColor = Color(0xFFD83E44),
                     showChevron = false,
                     onClick = { onClassReminderChanged(!uiState.classReminderEnabled) },
                     trailing = {
@@ -224,7 +222,7 @@ private fun SheetGrabber() {
             .padding(top = 6.dp, bottom = 2.dp)
             .size(width = 36.dp, height = 5.dp)
             .clip(CircleShape)
-            .background(Color(0x4D3C3C43)),
+            .background(IosChevron),
     )
 }
 
@@ -429,6 +427,7 @@ private fun WidgetRow(
 
 @Composable
 private fun Chevron(modifier: Modifier = Modifier) {
+    val chevronColor = IosChevron
     Canvas(modifier.size(width = 8.dp, height = 14.dp)) {
         val stroke = 2.dp.toPx()
         val path = Path().apply {
@@ -436,7 +435,7 @@ private fun Chevron(modifier: Modifier = Modifier) {
             lineTo(size.width - stroke / 2, size.height / 2)
             lineTo(stroke / 2, size.height - stroke / 2)
         }
-        drawPath(path, IosChevron, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, chevronColor, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

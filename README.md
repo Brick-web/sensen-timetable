@@ -8,6 +8,7 @@
 - 假期与调休：在设置中自行配置，不依赖云端
 - 学期设置：可配置「第一周周一」日期
 - 桌面小组件：时段 / 全天 / 周课表
+- 在「设置 → 外观自定义」中预览 6 套配色，选择实色、柔彩或描边卡片，按需切换跟随系统、浅色或深色。点「应用」后保存到本机并同步到桌面小组件。点「恢复默认」再点「应用」即可还原。
 
 ## 构建
 
@@ -24,7 +25,7 @@
 
 ## 发布
 
-当前版本：`1.0.1`，`versionCode = 10001`。GitHub Release 标签：`v1.0.1`，附件命名：`sensen-timetable-open-1.0.1.apk`。
+当前构建版本为 `1.0.2`（`versionCode = 10002`）。发布时使用 GitHub Release 标签 `v1.0.2` 和附件名 `sensen-timetable-open-1.0.2.apk`。
 
 应用自动和手动检查更新均独立读取 `Brick-web/sensen-timetable` 的 GitHub 最新稳定 Release，下载该 Release 中已上传的 APK；不再请求正式版 `app_config.php`，也不会继承正式版强制更新或旧缓存中的下载链接。未发布 Release 时不提示更新；网络异常时可手动打开 GitHub Releases。
 

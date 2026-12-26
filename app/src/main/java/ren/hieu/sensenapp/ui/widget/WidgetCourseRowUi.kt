@@ -24,14 +24,15 @@ import ren.hieu.sensenapp.data.model.DayCourseItem
 import ren.hieu.sensenapp.domain.CourseTimeState
 import ren.hieu.sensenapp.domain.TodayCourseGrouper
 import ren.hieu.sensenapp.domain.WidgetCourseSlot
+import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
 import ren.hieu.sensenapp.ui.theme.SenSenAccent
 import ren.hieu.sensenapp.ui.theme.SenSenTextPrimary
 import ren.hieu.sensenapp.ui.theme.SenSenTextSecondary
 import java.time.LocalDateTime
 
-val WidgetCurrentRowBg = Color(0xFFE8F1FE)
-val WidgetPastText = Color(0xFFB8BEC8)
-val WidgetPastBar = Color(0xFFD1D5DB)
+val WidgetCurrentRowBg @Composable get() = LocalAppearanceColors.current.highlight
+val WidgetPastText @Composable get() = LocalAppearanceColors.current.pastText
+val WidgetPastBar @Composable get() = LocalAppearanceColors.current.separator
 
 @Composable
 fun WidgetSlotRow(

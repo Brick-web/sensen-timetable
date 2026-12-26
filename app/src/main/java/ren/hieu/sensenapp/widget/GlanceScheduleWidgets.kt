@@ -29,7 +29,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import ren.hieu.sensenapp.MainActivity
 import ren.hieu.sensenapp.data.model.DayCourseItem
 import ren.hieu.sensenapp.data.model.TodaySchedule
@@ -39,18 +38,6 @@ import ren.hieu.sensenapp.domain.TodayCourseGrouper
 import ren.hieu.sensenapp.domain.TodayCourseSection
 import ren.hieu.sensenapp.domain.WidgetCourseSlot
 import ren.hieu.sensenapp.domain.WidgetSectionMode
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.accent
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.accentSoft
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.bannerBg
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.bannerText
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.barPast
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.bgInner
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.chipText
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.rowCurrentBg
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.textPast
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.textPrimary
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.textSecondary
-import ren.hieu.sensenapp.widget.ScheduleWidgetGlanceColors.todayBgSoft
 import java.time.LocalDateTime
 
 // RemoteViews 限制：每个 Row / Column 最多渲染 10 个直接子项，超出部分会被静默丢弃。
@@ -178,6 +165,7 @@ private fun GlanceSection(
     now: LocalDateTime,
     metrics: DayLayoutMetrics,
 ) {
+    val colors = LocalWidgetColors.current
     Column(GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().height(metrics.headerHeight),
@@ -185,14 +173,14 @@ private fun GlanceSection(
         ) {
             Text(
                 text = section.title.trim(),
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = textPrimary),
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary),
                 maxLines = 1,
             )
             if (!trailing.isNullOrBlank()) {
                 Spacer(GlanceModifier.defaultWeight())
                 Text(
                     text = trailing,
-                    style = TextStyle(fontSize = 11.sp, color = textSecondary),
+                    style = TextStyle(fontSize = 11.sp, color = colors.textSecondary),
                     maxLines = 1,
                 )
             }
@@ -202,7 +190,7 @@ private fun GlanceSection(
         if (slots.isEmpty()) {
             Text(
                 text = emptyHint,
-                style = TextStyle(fontSize = 12.sp, color = textSecondary),
+                style = TextStyle(fontSize = 12.sp, color = colors.textSecondary),
                 maxLines = 1,
                 modifier = GlanceModifier.height(EmptyHintHeight),
             )
@@ -223,23 +211,24 @@ private fun GlanceSlotRow(
     rowHeight: Dp,
     compact: Boolean,
 ) {
+    val colors = LocalWidgetColors.current
     val course = slot.course
     val state = TodayCourseGrouper.slotTimeState(slot, now)
     val isPast = state == CourseTimeState.PAST
     val isCurrent = course != null && state == CourseTimeState.CURRENT
-    val primary = if (isPast) textPast else textPrimary
-    val secondary = if (isPast) textPast else textSecondary
+    val primary = if (isPast) colors.textPast else colors.textPrimary
+    val secondary = if (isPast) colors.textPast else colors.textSecondary
     val barColor = when {
-        course == null || isPast -> barPast
-        isCurrent -> accent
-        else -> accentSoft
+        course == null || isPast -> colors.barPast
+        isCurrent -> colors.accent
+        else -> colors.accentSoft
     }
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
             .height(rowHeight)
             .cornerRadius(8.dp)
-            .background(if (isCurrent) rowCurrentBg else bgInner)
+            .background(if (isCurrent) colors.rowCurrentBg else colors.bgInner)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -321,6 +310,7 @@ fun GlanceWeekScheduleContent(
     data: WeekWidgetData?,
     presentation: WidgetPresentation = WidgetPresentation(null, null),
 ) {
+    val colors = LocalWidgetColors.current
     val hasBanner = !presentation.bannerText.isNullOrBlank()
     GlanceWidgetShell(bannerText = presentation.bannerText) {
         if (data == null) {
@@ -345,13 +335,13 @@ fun GlanceWeekScheduleContent(
         ) {
             Text(
                 text = "第 ${data.weekNum} 周",
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textPrimary),
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary),
             )
             if (data.weekRangeText.isNotBlank()) {
                 Spacer(GlanceModifier.defaultWeight())
                 Text(
                     text = data.weekRangeText,
-                    style = TextStyle(fontSize = 11.sp, color = textSecondary),
+                    style = TextStyle(fontSize = 11.sp, color = colors.textSecondary),
                 )
             }
         }
@@ -364,6 +354,7 @@ fun GlanceWeekScheduleContent(
 
 @Composable
 private fun GlanceWeekHeader(data: WeekWidgetData) {
+    val colors = LocalWidgetColors.current
     val labels = listOf("一", "二", "三", "四", "五", "六", "日")
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(WeekDayHeaderHeight),
@@ -381,14 +372,14 @@ private fun GlanceWeekHeader(data: WeekWidgetData) {
                     style = TextStyle(
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (isToday) accent else textSecondary,
+                        color = if (isToday) colors.accent else colors.textSecondary,
                     ),
                 )
                 Box(
                     modifier = GlanceModifier
                         .size(17.dp)
                         .cornerRadius(9.dp)
-                        .background(if (isToday) accent else bgInner),
+                        .background(if (isToday) colors.accent else colors.bgInner),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -396,7 +387,7 @@ private fun GlanceWeekHeader(data: WeekWidgetData) {
                         style = TextStyle(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isToday) chipText else textPrimary,
+                            color = if (isToday) colors.chipText else colors.textPrimary,
                         ),
                     )
                 }
@@ -407,6 +398,7 @@ private fun GlanceWeekHeader(data: WeekWidgetData) {
 
 @Composable
 private fun GlanceWeekGrid(data: WeekWidgetData, periods: Int, unit: Dp, gridHeight: Dp) {
+    val colors = LocalWidgetColors.current
     Row(modifier = GlanceModifier.fillMaxWidth().height(gridHeight)) {
         Column(modifier = GlanceModifier.width(WeekPeriodLabelWidth).fillMaxHeight()) {
             (1..periods).forEach { period ->
@@ -416,7 +408,7 @@ private fun GlanceWeekGrid(data: WeekWidgetData, periods: Int, unit: Dp, gridHei
                 ) {
                     Text(
                         text = "$period",
-                        style = TextStyle(fontSize = 8.sp, color = textSecondary),
+                        style = TextStyle(fontSize = 8.sp, color = colors.textSecondary),
                     )
                 }
             }
@@ -428,7 +420,7 @@ private fun GlanceWeekGrid(data: WeekWidgetData, periods: Int, unit: Dp, gridHei
                     .defaultWeight()
                     .fillMaxHeight()
                     .cornerRadius(6.dp)
-                    .background(if (isToday) todayBgSoft else bgInner)
+                    .background(if (isToday) colors.todayBgSoft else colors.bgInner)
                     .padding(horizontal = 1.dp),
             ) {
                 var cursor = 1
@@ -449,6 +441,9 @@ private fun GlanceWeekGrid(data: WeekWidgetData, periods: Int, unit: Dp, gridHei
 
 @Composable
 private fun GlanceWeekCourseChip(course: GridCourse, height: Dp) {
+    val colors = LocalWidgetColors.current
+    val outline = colors.courseBorder(course.colorIndex)
+    val ink = colors.courseInk(course.colorIndex)
     val lines = ((height.value - 6f) / 10f).toInt().coerceIn(1, 6)
     val showRoom = course.room.isNotBlank() && lines >= 4
     Box(
@@ -457,24 +452,28 @@ private fun GlanceWeekCourseChip(course: GridCourse, height: Dp) {
             .height(height)
             .padding(vertical = 1.dp),
     ) {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .cornerRadius(4.dp)
-                .background(ColorProvider(course.color))
-                .padding(horizontal = 2.dp, vertical = 2.dp),
-        ) {
-            Text(
-                text = course.title,
-                style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Medium, color = chipText),
-                maxLines = if (showRoom) 2 else lines,
-            )
-            if (showRoom) {
+        val frame = if (outline == null) GlanceModifier else
+            GlanceModifier.cornerRadius(5.dp).background(outline).padding(1.dp)
+        Box(frame.fillMaxSize()) {
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .cornerRadius(4.dp)
+                    .background(colors.courseFill(course.colorIndex))
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+            ) {
                 Text(
-                    text = course.room,
-                    style = TextStyle(fontSize = 7.sp, color = chipText),
-                    maxLines = lines - 2,
+                    text = course.title,
+                    style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Medium, color = ink),
+                    maxLines = if (showRoom) 2 else lines,
                 )
+                if (showRoom) {
+                    Text(
+                        text = course.room,
+                        style = TextStyle(fontSize = 7.sp, color = ink),
+                        maxLines = lines - 2,
+                    )
+                }
             }
         }
     }
@@ -484,7 +483,7 @@ private fun GlanceWeekCourseChip(course: GridCourse, height: Dp) {
 private fun UnboundHint() {
     Text(
         text = "未绑定课表，点击打开森森课表",
-        style = TextStyle(fontSize = 13.sp, color = textSecondary),
+        style = TextStyle(fontSize = 13.sp, color = LocalWidgetColors.current.textSecondary),
     )
 }
 
@@ -506,7 +505,7 @@ private fun GlanceWidgetShell(
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(20.dp)
-            .background(bgInner)
+            .background(LocalWidgetColors.current.bgInner)
             .padding(horizontal = ShellPaddingH, vertical = verticalPadding)
             .clickable(openApp),
         verticalAlignment = if (centerVertically) Alignment.CenterVertically else Alignment.Top,
@@ -522,17 +521,18 @@ private fun GlanceWidgetShell(
 
 @Composable
 private fun GlanceCloudBanner(text: String) {
+    val colors = LocalWidgetColors.current
     Box(
         modifier = GlanceModifier
             .fillMaxWidth()
             .cornerRadius(8.dp)
-            .background(bannerBg)
+            .background(colors.bannerBg)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             text = text,
-            style = TextStyle(fontSize = 11.sp, color = bannerText, fontWeight = FontWeight.Medium),
+            style = TextStyle(fontSize = 11.sp, color = colors.bannerText, fontWeight = FontWeight.Medium),
             maxLines = 2,
         )
     }

@@ -34,7 +34,7 @@ object WidgetPinHelper {
     fun requestPin(context: Context, kind: ScheduleWidgetKind) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        if (!manager.isRequestPinAppWidgetSupported) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !manager.isRequestPinAppWidgetSupported) {
             Toast.makeText(context, R.string.widget_pin_not_supported, Toast.LENGTH_LONG).show()
             return
         }

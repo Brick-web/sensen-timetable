@@ -1,6 +1,5 @@
 package ren.hieu.sensenapp.domain
 
-import androidx.compose.ui.graphics.Color
 import ren.hieu.sensenapp.data.model.CourseEventDto
 import ren.hieu.sensenapp.data.model.HolidayCalendarDto
 import ren.hieu.sensenapp.data.model.ScheduleExportDto
@@ -16,7 +15,7 @@ data class GridCourse(
     val startPeriod: Int,
     val endPeriod: Int,
     val span: Int,
-    val color: Color,
+    val colorIndex: Int,
 )
 
 data class WeekDateCell(
@@ -108,7 +107,7 @@ object CurriculumWeekBuilder {
             }
         }
 
-        val colors = CurriculumPalette.colorsForCourses(
+        val indices = CurriculumPalette.indicesForCourses(
             export.events.map { courseColorKey(it) },
         )
         return merged.map { (event, startPeriod, endPeriod) ->
@@ -121,7 +120,7 @@ object CurriculumWeekBuilder {
                 startPeriod = startPeriod,
                 endPeriod = endPeriod,
                 span = endPeriod - startPeriod + 1,
-                color = colors[courseColorKey(event)] ?: CurriculumPalette.classicColor(0),
+                colorIndex = indices[courseColorKey(event)] ?: 0,
             )
         }
     }

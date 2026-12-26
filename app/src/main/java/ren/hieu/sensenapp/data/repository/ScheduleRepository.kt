@@ -2,6 +2,7 @@ package ren.hieu.sensenapp.data.repository
 
 import android.content.Context
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import ren.hieu.sensenapp.domain.ScheduleCalculator
 import ren.hieu.sensenapp.domain.TodayCourseGrouper
 import ren.hieu.sensenapp.notification.ClassReminderScheduler
 import ren.hieu.sensenapp.widget.WidgetRefreshScheduler
+import ren.hieu.sensenapp.widget.WidgetRefreshWorker
 import ren.hieu.sensenapp.widget.updateAllScheduleWidgets
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -160,6 +162,17 @@ class ScheduleRepository(
             pair.second,
             settingsStore.holidayAdjustmentsEnabled,
         )
+    }
+
+    // 外观变更只重绘组件，保留当前课表与已安排的提醒。
+    suspend fun refreshWidgetAppearance() = withContext(Dispatchers.IO) {
+        try {
+            updateAllScheduleWidgets(appContext)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WidgetRefreshWorker.enqueue(appContext)
+        }
     }
 
     suspend fun refreshAllWidgets() = withContext(Dispatchers.IO) {

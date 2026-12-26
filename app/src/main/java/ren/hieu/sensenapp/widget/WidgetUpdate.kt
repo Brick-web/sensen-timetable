@@ -48,5 +48,9 @@ internal fun <T> RefreshingWidgetContent(
         value = WidgetSnapshot(version, load(), loadWidgetPresentation(context))
     }
     // 即使课表内容未变，也要重算当前时段与课程进行状态。
-    key(snapshot) { content(snapshot.data, snapshot.presentation) }
+    key(snapshot) {
+        ScheduleGlanceTheme(snapshot.presentation.appearance) {
+            content(snapshot.data, snapshot.presentation)
+        }
+    }
 }
