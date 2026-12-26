@@ -50,6 +50,7 @@ suspend fun loadWeekForWidget(context: Context): WeekWidgetData? {
         )
     }
     return WeekWidgetData(
+        periodCount = export.periods.size,
         weekNum = weekNum,
         weekRangeText = CurriculumWeekBuilder.weekRangeText(dates),
         columnCourses = columnCourses,

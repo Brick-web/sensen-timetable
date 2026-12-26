@@ -44,8 +44,26 @@ import ren.hieu.sensenapp.ui.curriculum.CurriculumScreen
 import ren.hieu.sensenapp.ui.theme.SenSenSchoolTheme
 
 class MainActivity : ComponentActivity() {
+    private var tool by androidx.compose.runtime.mutableStateOf<ren.hieu.sensenapp.ui.settings.Tool?>(null)
+
+    private fun handleTool(intent: Intent) {
+        tool = when (intent.action) {
+            "ren.hieu.sensenapp.COUNTDOWNS" -> ren.hieu.sensenapp.ui.settings.Tool.Dates
+            "android.app.action.AUTOMATIC_ZEN_RULE" -> ren.hieu.sensenapp.ui.settings.Tool.Reminders
+            else -> return
+        }
+        intent.action = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleTool(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleTool(intent)
         enableEdgeToEdge()
         val app = application as SenSenApplication
         val factory = ScheduleViewModel.Factory(
@@ -176,6 +194,9 @@ class MainActivity : ComponentActivity() {
                     onOpenAppearance = vm::openAppearance,
                     onOpenHolidaySettings = vm::openHolidaySettings,
                     onCloseHolidaySettings = vm::closeHolidaySettings,
+                    onSaveSectionTimes = vm::saveSectionTimes,
+                    onOpenSectionSettings = vm::openSectionSettings,
+                    onCloseSectionSettings = vm::closeSectionSettings,
                     onOpenTermSettings = vm::openTermSettings,
                     onCloseTermSettings = vm::closeTermSettings,
                     onSaveTermFirstMonday = vm::saveTermFirstMonday,
@@ -204,6 +225,7 @@ class MainActivity : ComponentActivity() {
                     },
                     )
                     SettingsSyncOverlay(action = uiState.settingsSyncAction)
+                    tool?.let { ren.hieu.sensenapp.ui.settings.CourseTools(it) { tool = null } }
                 }
             }
         }

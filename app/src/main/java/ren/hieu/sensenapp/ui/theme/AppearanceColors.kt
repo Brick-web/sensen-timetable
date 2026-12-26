@@ -17,6 +17,13 @@ private class Palette(val accent: Color, vararg colors: Long) {
 
 // 前九门课优先使用不同色相，后九门课使用同组的另一档明度。
 private val palettes = mapOf(
+    AppearancePreset.Glass to Palette(Color(0xFF225F88), 0xFF549BE1, 0xFF856DDC, 0xFF18A097, 0xFFC672AE, 0xFF3F99B2, 0xFF5B7BCD, 0xFF8164B8, 0xFF52B696, 0xFF429BD9),
+    AppearancePreset.Paper to Palette(Color(0xFF37485A), 0xFF687781, 0xFF768475, 0xFF997F79, 0xFF807780, 0xFF696E85, 0xFF618684, 0xFF867D68, 0xFF887290, 0xFF657971),
+    AppearancePreset.Morandi to Palette(Color(0xFF645465), 0xFFAF8F91, 0xFF7B948E, 0xFF8391A3, 0xFFA99B86, 0xFF9389A0, 0xFFA97E73, 0xFF9D9C79, 0xFF7C8C9A, 0xFF9B7A85),
+    AppearancePreset.Gold to Palette(Color(0xFF815508), 0xFFE8BF67, 0xFFBA9563, 0xFFD39045, 0xFFD7C69C, 0xFFA58445, 0xFFAA8055, 0xFFFFCE83, 0xFFCF9951, 0xFFD8B588),
+    AppearancePreset.Candy to Palette(Color(0xFFAE215B), 0xFFFF4581, 0xFF3E78FF, 0xFF00B790, 0xFFFF9029, 0xFFA155FF, 0xFF009ECC, 0xFFFF6051, 0xFF8ABC16, 0xFFED41BD),
+    AppearancePreset.Diary to Palette(Color(0xFF76482D), 0xFFB76649, 0xFF67937D, 0xFFC89A50, 0xFF7391B1, 0xFFB67C91, 0xFF6E9373, 0xFFA37F60, 0xFFB79267, 0xFF82729B),
+    AppearancePreset.Stars to Palette(Color(0xFF4247A9), 0xFF7189FF, 0xFFBD8EFF, 0xFF4AB5E7, 0xFFF8B965, 0xFF8F83DB, 0xFF598ADF, 0xFF67C9AF, 0xFFB389E4, 0xFF8275E2),
     AppearancePreset.Classic to Palette(
         Color(0xFF2366CF),
         0xFF6D8FA3, 0xFF7A9A88, 0xFFA08F7E, 0xFF8F849E, 0xFF7D9170, 0xFF9A8490,
@@ -69,10 +76,15 @@ class AppearanceColors(val appearance: Appearance, systemDark: Boolean) {
     private val palette = palettes.getValue(appearance.preset)
     private val classic = appearance.preset == AppearancePreset.Classic
     private val tint = palette.accent
-    val accent = if (dark) tint.mix(Color.White, 0.57f) else tint
+    val accent = if (dark && appearance.preset == AppearancePreset.Gold) Color(0xFFF2CA76) else if (dark) tint.mix(Color.White, 0.57f) else tint
     val iconFill = tint
     val onAccent = if (dark) Color(0xFF11141B) else Color.White
     val background = when {
+            dark && appearance.preset == AppearancePreset.Gold -> Color(0xFF0D0D0D)
+            dark && appearance.preset == AppearancePreset.Stars -> Color(0xFF0B1332)
+            !dark && appearance.preset == AppearancePreset.Paper -> Color.White
+            !dark && appearance.preset == AppearancePreset.Diary -> Color(0xFFFFF7E5)
+            !dark && appearance.preset == AppearancePreset.Morandi -> Color(0xFFF3F0ED)
         dark -> Color(0xFF101217).mix(tint, 0.065f)
         classic -> Color.White
         else -> Color.White.mix(tint, 0.025f)
@@ -108,8 +120,14 @@ class AppearanceColors(val appearance: Appearance, systemDark: Boolean) {
         val colors = palette.swatches
         val base = colors[index % colors.size]
         val hue = if (index < colors.size) base else base.mix(Color(0xFF17223D), 0.30f)
-        val ink = if (dark) hue.mix(Color.White, 0.65f) else hue.mix(Color(0xFF0A1123), 0.46f)
-        when (appearance.cardStyle) {
+        styled(hue)
+    }
+
+    fun custom(rgb: Int): CourseColors = styled(Color(rgb or 0xFF000000.toInt()))
+
+    private fun styled(hue: Color): CourseColors {
+        val ink = if (dark) hue.mix(Color.White, 0.65f) else hue.mix(Color(0xFF0A1123), 0.58f)
+        return when (appearance.cardStyle) {
             CardStyle.Solid -> CourseColors(hue.forWhiteText(), Color.White)
             CardStyle.Soft -> CourseColors(background.mix(hue, if (dark) 0.32f else 0.20f), ink)
             CardStyle.Outline -> CourseColors(

@@ -1,5 +1,6 @@
 package ren.hieu.sensenapp.domain
 
+import ren.hieu.sensenapp.data.model.SectionTimeDto
 import ren.hieu.sensenapp.data.model.DayCourseItem
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -29,7 +30,7 @@ enum class CourseTimeState {
     UPCOMING,
 }
 
-/** 小组件：全天课表为上午、下午各两个固定槽位；时段课表仅当前时段（含晚上） */
+/** 小组件：全天课表按作息和课程分组；时段课表仅当前时段（含晚上） */
 enum class WidgetSectionMode {
     ALL,
     CURRENT_PERIOD,
@@ -37,27 +38,6 @@ enum class WidgetSectionMode {
 
 object TodayCourseGrouper {
     val zone: ZoneId = ZoneId.of("Asia/Shanghai")
-
-    private data class SlotDef(
-        val anchorSection: Int,
-        val endSection: Int,
-        val start: String,
-        val end: String,
-    )
-
-    private val periodSlotDefs = mapOf(
-        DayPeriod.MORNING to listOf(
-            SlotDef(1, 2, "08:00", "09:40"),
-            SlotDef(3, 4, "10:00", "11:40"),
-        ),
-        DayPeriod.AFTERNOON to listOf(
-            SlotDef(5, 6, "14:00", "15:40"),
-            SlotDef(7, 8, "16:00", "17:40"),
-        ),
-        DayPeriod.EVENING to listOf(
-            SlotDef(9, 10, "19:00", "20:40"),
-        ),
-    )
 
     fun periodOf(item: DayCourseItem): DayPeriod {
         val hour = item.sectionStart.substringBefore(":").toIntOrNull() ?: 12
@@ -111,57 +91,32 @@ object TodayCourseGrouper {
         }
     }
 
-    private fun firstSection(item: DayCourseItem): Int {
-        return item.event.sections.minOrNull() ?: item.sectionIndex
-    }
-
-    private fun matchesSlot(item: DayCourseItem, def: SlotDef): Boolean {
-        val first = firstSection(item)
-        return first in def.anchorSection..def.endSection
-    }
-
-    private fun buildSection(period: DayPeriod, items: List<DayCourseItem>): TodayCourseSection {
-        val defs = periodSlotDefs[period] ?: emptyList()
-        val slots = defs.map { def ->
-            val course = items.firstOrNull { matchesSlot(it, def) }
-            WidgetCourseSlot(
-                course = course,
-                slotStart = course?.sectionStart ?: def.start,
-                slotEnd = course?.sectionEnd ?: def.end,
-            )
+    private fun buildSection(period: DayPeriod, courses: List<DayCourseItem>, times: List<SectionTimeDto>): TodayCourseSection {
+        val items = courses.filter { periodOf(it) == period }.sortedBy { it.sectionStart }
+        val occupied = courses.flatMap { it.event.sections }.toSet()
+        val slots = items.map { WidgetCourseSlot(it, it.sectionStart, it.sectionEnd) }.toMutableList()
+        // Keep paired free periods compact, while showing both classes when they occupy adjacent periods.
+        times.filter { currentPeriod(LocalTime.parse(it.start)) == period }.chunked(2).forEach { pair ->
+            if (pair.none { it.index in occupied }) {
+                slots.add(WidgetCourseSlot(null, pair.first().start, pair.last().end))
+            }
         }
-        return TodayCourseSection(period.title, items, slots)
-    }
-
-    fun group(courses: List<DayCourseItem>): List<TodayCourseSection> {
-        val morning = courses.filter { periodOf(it) == DayPeriod.MORNING }.sortedBy { it.sectionStart }
-        val afternoon = courses.filter { periodOf(it) == DayPeriod.AFTERNOON }.sortedBy { it.sectionStart }
-        val evening = courses.filter { periodOf(it) == DayPeriod.EVENING }.sortedBy { it.sectionStart }
-        return listOf(
-            buildSection(DayPeriod.MORNING, morning),
-            buildSection(DayPeriod.AFTERNOON, afternoon),
-            buildSection(DayPeriod.EVENING, evening),
-        )
+        if (slots.isEmpty()) slots.add(WidgetCourseSlot(null, "—", "—"))
+        return TodayCourseSection(period.title, items, slots.sortedBy { it.slotStart })
     }
 
     fun groupForDisplay(
         courses: List<DayCourseItem>,
         mode: WidgetSectionMode,
         now: LocalDateTime = LocalDateTime.now(zone),
+        times: List<SectionTimeDto> = SectionSchedule.defaults,
     ): List<TodayCourseSection> {
-        return when (mode) {
-            WidgetSectionMode.ALL -> listOf(DayPeriod.MORNING, DayPeriod.AFTERNOON).map { period ->
-                val items = courses.filter { periodOf(it) == period }.sortedBy { it.sectionStart }
-                buildSection(period, items)
-            }
-            WidgetSectionMode.CURRENT_PERIOD -> {
-                val period = currentPeriod(now.toLocalTime())
-                val items = courses
-                    .filter { periodOf(it) == period }
-                    .sortedBy { it.sectionStart }
-                listOf(buildSection(period, items))
-            }
-        }
+        val periods = if (mode == WidgetSectionMode.CURRENT_PERIOD) listOf(currentPeriod(now.toLocalTime()))
+            else DayPeriod.entries.filter { period ->
+                courses.any { periodOf(it) == period } ||
+                    (period != DayPeriod.EVENING && times.any { currentPeriod(LocalTime.parse(it.start)) == period })
+            }.ifEmpty { listOf(currentPeriod(now.toLocalTime())) }
+        return periods.map { buildSection(it, courses, times) }
     }
 
     fun emptySectionHint(mode: WidgetSectionMode): String {

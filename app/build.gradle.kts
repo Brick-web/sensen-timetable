@@ -15,8 +15,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode: major * 10000 + minor * 100 + patch (e.g. 1.0.0 -> 10000, 1.0.1 -> 10001)
-        versionCode = 10002
-        versionName = "1.0.2"
+        versionCode = 10005
+        versionName = "1.0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

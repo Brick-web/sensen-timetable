@@ -16,6 +16,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
         return try {
             var failure: Exception? = null
             for (refresh in listOf<suspend () -> Unit>(
+                { ren.hieu.sensenapp.notification.ClassSession.refresh(app) },
                 { app.container.scheduleRepository.syncClassReminders() },
                 { app.container.scheduleRepository.refreshAllWidgets() },
             )) {
@@ -34,6 +35,14 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
     }
 
     companion object {
+        // 用户连续修改时保留最后一次操作，即使常规刷新刚好正在执行。
+        fun settingsChanged(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "widget_settings_refresh", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build(),
+            )
+        }
+
         fun enqueue(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "widget_immediate_refresh", ExistingWorkPolicy.KEEP,

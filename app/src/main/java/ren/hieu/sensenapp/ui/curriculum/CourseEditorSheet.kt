@@ -57,6 +57,7 @@ private const val SELECTABLE_WEEKS = 20
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CourseEditorSheet(
+    maxPeriod: Int,
     request: CourseEditorRequest,
     maxWeek: Int,
     onSave: (CourseEventDto) -> Unit,
@@ -64,6 +65,8 @@ fun CourseEditorSheet(
     onDismiss: () -> Unit,
 ) {
     val existing = request.existing
+    var note by rememberSaveable { mutableStateOf(existing?.personalNote.orEmpty()) }
+    var color by rememberSaveable { mutableStateOf(existing?.personalColor) }
     val weekLimit = maxWeek.coerceIn(1, SELECTABLE_WEEKS).coerceAtMost(SELECTABLE_WEEKS)
     var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
     var teacher by rememberSaveable { mutableStateOf(existing?.teacher ?: "") }
@@ -114,12 +117,15 @@ fun CourseEditorSheet(
             EditorField(label = "教室", value = location, onValueChange = { location = it })
             Spacer(Modifier.height(14.dp))
             PeriodRow(
+                maxPeriod = maxPeriod,
                 startPeriod = startPeriod,
                 endPeriod = endPeriod,
-                onStartChange = { startPeriod = it.coerceIn(1, 10) },
-                onEndChange = { endPeriod = it.coerceIn(1, 10) },
+                onStartChange = { startPeriod = it; endPeriod = maxOf(it, endPeriod) },
+                onEndChange = { endPeriod = it; startPeriod = minOf(it, startPeriod) },
             )
             Spacer(Modifier.height(14.dp))
+            CourseExtras(note, color, { note = it }, { color = it })
+            Spacer(Modifier.height(12.dp))
             WeekSelectionBlock(
                 weekLimit = weekLimit,
                 selectedWeeks = selectedWeeks,
@@ -131,13 +137,14 @@ fun CourseEditorSheet(
                 enabled = name.isNotBlank() && selectedWeeks.isNotEmpty(),
                 loading = false,
                 onClick = {
-                    val start = startPeriod.coerceIn(1, 10)
-                    val end = endPeriod.coerceIn(start, 10)
+                    val start = startPeriod.coerceIn(1, maxPeriod)
+                    val end = endPeriod.coerceIn(start, maxPeriod)
                     val sections = (start..end).toList()
                     val weeks = selectedWeeks.sorted()
                     val event = CourseEventDto(
                         id = existing?.id ?: "",
                         name = name.trim(),
+                        personalNote = note.trim(), personalColor = color,
                         teacher = teacher.trim(),
                         location = location.trim(),
                         weekday = request.weekday,
@@ -270,6 +277,7 @@ private fun EditorField(
 
 @Composable
 private fun PeriodRow(
+    maxPeriod: Int,
     startPeriod: Int,
     endPeriod: Int,
     onStartChange: (Int) -> Unit,
@@ -284,23 +292,23 @@ private fun PeriodRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("节次", fontSize = 17.sp, color = IosLabel, modifier = Modifier.weight(1f))
-        PeriodStepper(value = startPeriod, onChange = onStartChange)
+        PeriodStepper(maxPeriod = maxPeriod, value = startPeriod, onChange = onStartChange)
         Text("—", modifier = Modifier.padding(horizontal = 8.dp), color = IosSecondaryLabel)
-        PeriodStepper(value = endPeriod, onChange = onEndChange)
+        PeriodStepper(maxPeriod = maxPeriod, value = endPeriod, onChange = onEndChange)
     }
 }
 
 @Composable
-private fun PeriodStepper(value: Int, onChange: (Int) -> Unit) {
+private fun PeriodStepper(maxPeriod: Int, value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        StepButton("−") { onChange((value - 1).coerceIn(1, 10)) }
+        StepButton("−") { onChange((value - 1).coerceIn(1, maxPeriod)) }
         Text(
             text = value.toString(),
             fontSize = 17.sp,
             color = IosLabel,
             modifier = Modifier.padding(horizontal = 10.dp),
         )
-        StepButton("+") { onChange((value + 1).coerceIn(1, 10)) }
+        StepButton("+") { onChange((value + 1).coerceIn(1, maxPeriod)) }
     }
 }
 

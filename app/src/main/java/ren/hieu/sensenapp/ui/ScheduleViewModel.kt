@@ -1,5 +1,6 @@
 package ren.hieu.sensenapp.ui
 
+import ren.hieu.sensenapp.data.model.SectionTimeDto
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -40,6 +41,7 @@ data class ScheduleUiState(
     val courseEditor: CourseEditorRequest? = null,
     val showSettingsSheet: Boolean = false,
     val showHolidaySettings: Boolean = false,
+    val showSectionSettings: Boolean = false,
     val showTermSettings: Boolean = false,
     val showResetConfirm: Boolean = false,
     val classReminderEnabled: Boolean = false,
@@ -269,6 +271,23 @@ class ScheduleViewModel(
     fun closeSettingsSheet() = _uiState.update { it.copy(showSettingsSheet = false) }
     fun openHolidaySettings() = _uiState.update { it.copy(showHolidaySettings = true) }
     fun closeHolidaySettings() = _uiState.update { it.copy(showHolidaySettings = false) }
+    fun openSectionSettings() = _uiState.update { it.copy(showSectionSettings = true) }
+    fun closeSectionSettings() = _uiState.update { it.copy(showSectionSettings = false) }
+
+    fun saveSectionTimes(rows: List<SectionTimeDto>) {
+        viewModelScope.launch {
+            val result = repository.saveSectionTimes(rows)
+            if (result.isSuccess) {
+                reloadFromCacheInternal(showLoading = false)
+                closeSectionSettings()
+            } else {
+                _uiState.update { it.copy(settingsResultDialog = SettingsResultDialog(
+                    title = "保存失败", message = result.exceptionOrNull()?.message ?: "请重试",
+                )) }
+            }
+        }
+    }
+
     fun openTermSettings() = _uiState.update { it.copy(showTermSettings = true) }
     fun closeTermSettings() = _uiState.update { it.copy(showTermSettings = false) }
 

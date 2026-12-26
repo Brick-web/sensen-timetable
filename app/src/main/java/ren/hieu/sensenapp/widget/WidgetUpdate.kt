@@ -18,7 +18,7 @@ private val refreshVersion = longPreferencesKey("schedule_refresh_version")
 suspend fun updateAllScheduleWidgets(context: Context) {
     val manager = GlanceAppWidgetManager(context)
     var failure: Exception? = null
-    for (widget in listOf(PeriodScheduleGlanceWidget(), FullDayScheduleGlanceWidget(), WeekScheduleGlanceWidget())) {
+    for (widget in listOf(PeriodScheduleGlanceWidget(), FullDayScheduleGlanceWidget(), WeekScheduleGlanceWidget(), CountdownGlanceWidget())) {
         for (id in manager.getGlanceIds(widget.javaClass)) {
             try {
                 updateAppWidgetState(context, id) { it[refreshVersion] = (it[refreshVersion] ?: 0L) + 1 }
@@ -30,6 +30,8 @@ suspend fun updateAllScheduleWidgets(context: Context) {
             }
         }
     }
+    context.getSharedPreferences("health", Context.MODE_PRIVATE).edit()
+        .putLong(if (failure == null) "widgets" else "widgetFailure", System.currentTimeMillis()).apply()
     failure?.let { throw it }
 }
 

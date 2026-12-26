@@ -1,6 +1,7 @@
 package ren.hieu.sensenapp.data.prefs
 
 import android.content.Context
+import ren.hieu.sensenapp.domain.Countdown
 import ren.hieu.sensenapp.domain.Appearance
 
 class SettingsStore(context: Context) {
@@ -11,12 +12,27 @@ class SettingsStore(context: Context) {
             prefs.getString(KEY_PRESET, null),
             prefs.getString(KEY_CARD_STYLE, null),
             prefs.getString(KEY_THEME_MODE, null),
-        )
+        ).restoreOptions(prefs.getString("image", null), prefs.getString("display", null))
         set(value) = prefs.edit()
+            .putString("image", value.image)
+            .putString("display", value.displayOptions())
             .putString(KEY_PRESET, value.preset.id)
             .putString(KEY_CARD_STYLE, value.cardStyle.id)
             .putString(KEY_THEME_MODE, value.mode.id)
             .apply()
+
+    var countdowns: List<Countdown>
+        get() = prefs.getStringSet("countdowns", null).orEmpty().mapNotNull(Countdown::decode)
+            .sortedWith(compareBy({ it.date }, { it.name }))
+        set(value) = prefs.edit().putStringSet("countdowns", value.map { it.encode() }.toSet()).apply()
+
+    var courseStatus: Boolean
+        get() = prefs.getBoolean("course_status", false)
+        set(value) = prefs.edit().putBoolean("course_status", value).apply()
+
+    var quietClasses: Boolean
+        get() = prefs.getBoolean("quiet_classes", false)
+        set(value) = prefs.edit().putBoolean("quiet_classes", value).apply()
 
     var classReminderEnabled: Boolean
         get() = prefs.getBoolean(KEY_CLASS_REMINDER, false)

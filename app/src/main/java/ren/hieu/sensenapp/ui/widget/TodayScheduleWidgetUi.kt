@@ -22,7 +22,7 @@ fun TodayScheduleWidgetCard(
             Text("未绑定课表", fontSize = 13.sp, color = SenSenTextSecondary)
             return@WidgetShellCard
         }
-        val sections = TodayCourseGrouper.groupForDisplay(today.courses, sectionMode, now)
+        val sections = TodayCourseGrouper.groupForDisplay(today.courses, sectionMode, now, today.periods)
         val emptyHint = TodayCourseGrouper.emptySectionHint(sectionMode)
         WidgetScheduleSectionList(sections, emptyHint, now)
     }

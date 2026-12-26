@@ -54,8 +54,8 @@ import ren.hieu.sensenapp.ui.theme.LocalAppearanceColors
 import ren.hieu.sensenapp.ui.theme.SenSenSchoolTheme
 
 private val appearanceSaver = listSaver<Appearance, String>(
-    save = { listOf(it.preset.id, it.cardStyle.id, it.mode.id) },
-    restore = { Appearance.fromIds(it[0], it[1], it[2]) },
+    save = { listOf(it.preset.id, it.cardStyle.id, it.mode.id, it.image, it.displayOptions()) },
+    restore = { Appearance.fromIds(it[0], it[1], it[2]).restoreOptions(it.getOrNull(3), it.getOrNull(4)) },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,7 +131,7 @@ private fun AppearanceOptions(draft: Appearance, onChange: (Appearance) -> Unit)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     group.forEach { preset ->
                         PaletteOption(preset, draft.preset == preset, Modifier.weight(1f)) {
-                            onChange(draft.copy(preset = preset))
+                            onChange(draft.choose(preset))
                         }
                     }
                     repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
@@ -142,12 +142,14 @@ private fun AppearanceOptions(draft: Appearance, onChange: (Appearance) -> Unit)
         Segments(CardStyle.entries, draft.cardStyle, { it.label }) { onChange(draft.copy(cardStyle = it)) }
         SectionTitle("明暗模式")
         Segments(ThemeMode.entries, draft.mode, { it.label }) { onChange(draft.copy(mode = it)) }
+        SectionTitle("课表显示")
+        DisplayOptions(draft, onChange)
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "应用后同步到桌面小组件",
+                "主题配色同步到桌面小组件",
                 modifier = Modifier.weight(1f),
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -178,29 +180,32 @@ private val samples = listOf(
 private fun TimetablePreview() {
     val colors = LocalAppearanceColors.current
     val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = "课表预览" }
-            .clip(shape).background(colors.background).border(1.dp, colors.grid, shape)
-            .padding(bottom = 6.dp),
-    ) {
-        samples.forEachIndexed { index, (name, room) ->
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "周" + "一二三四五"[index],
-                    textAlign = TextAlign.Center,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (index == 1) colors.accent else colors.primary,
-                    modifier = Modifier.fillMaxWidth().background(colors.header).padding(vertical = 5.dp),
-                )
-                CourseTile(
-                    title = name,
-                    room = room,
-                    colorIndex = index,
-                    modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp)
-                        .fillMaxWidth().height(70.dp),
-                )
+    Box(Modifier.fillMaxWidth().clip(shape)) {
+        ScheduleBackdrop(Modifier.matchParentSize())
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = "课表预览" }
+                .clip(shape).border(1.dp, colors.grid, shape)
+                .padding(bottom = 6.dp),
+        ) {
+            samples.forEachIndexed { index, (name, room) ->
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "周" + "一二三四五"[index],
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (index == 1) colors.accent else colors.primary,
+                        modifier = Modifier.fillMaxWidth().background(colors.header).padding(vertical = 5.dp),
+                    )
+                    CourseTile(
+                        title = name,
+                        room = listOfNotNull(room.takeIf { colors.appearance.room }, "林老师".takeIf { colors.appearance.teacher }, "1–2节".takeIf { colors.appearance.period }).joinToString(" "),
+                        colorIndex = index,
+                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp)
+                            .fillMaxWidth().height(70.dp),
+                    )
+                }
             }
         }
     }

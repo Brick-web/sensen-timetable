@@ -7,7 +7,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 
-/** 全天课表：今日最多 5 节课，按时间排序 */
+/** 全天课表：按自定义作息分时段展示当天课程 */
 class FullDayScheduleGlanceWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 

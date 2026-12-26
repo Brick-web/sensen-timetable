@@ -58,7 +58,8 @@ object ClassReminderPlanner {
 
     private fun reminderRequestCode(date: LocalDate, course: DayCourseItem): Int {
         val section = course.event.sections.minOrNull() ?: course.sectionIndex
-        return 6000 + date.dayOfYear % 400 * 10 + section
+        return if (section <= 10) 6000 + date.dayOfYear * 10 + section
+        else 20000 + date.dayOfYear * SectionSchedule.MAX_COUNT + section
     }
 
     private fun parseDateTime(date: LocalDate, hhmm: String): LocalDateTime? {

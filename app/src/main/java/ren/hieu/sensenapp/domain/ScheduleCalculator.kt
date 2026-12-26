@@ -30,23 +30,13 @@ object ScheduleCalculator {
         val term = export.term
         val firstMonday = LocalDate.parse(term.firstMonday, dateFmt)
         val weekNum = currentWeek(firstMonday, today, term.maxWeek)
-        val mapping = if (applyHolidayAdjustments) {
-            holidayMappingForDate(holidays, today)
-        } else {
-            null
-        }
-        val effectiveWeekday = effectiveWeekday(today, mapping)
-
-        val courses = if (effectiveWeekday == null || weekNum <= 0) {
-            emptyList()
-        } else {
-            buildDayCourses(export, weekNum, effectiveWeekday)
-        }
+        val courses = coursesOnDate(export, holidays, today, applyHolidayAdjustments)
 
         val next = findNextCourse(courses, now)
         val countdown = next?.let { formatCountdown(now, it) }
 
         return TodaySchedule(
+            periods = export.periods,
             dateLabel = today.format(displayDateFmt),
             weekLabel = if (weekNum > 0) "第 ${weekNum} 周" else "学期未开始",
             courses = courses,
@@ -101,6 +91,7 @@ object ScheduleCalculator {
     ): List<DayCourseItem> {
         val term = export.term
         val firstMonday = LocalDate.parse(term.firstMonday, dateFmt)
+        if (date >= firstMonday.plusWeeks(term.maxWeek.toLong())) return emptyList()
         val weekNum = currentWeek(firstMonday, date, term.maxWeek)
         val mapping = if (applyHolidayAdjustments) {
             holidayMappingForDate(holidays, date)
@@ -129,7 +120,7 @@ object ScheduleCalculator {
         weekNum: Int,
         weekday: Int,
     ): List<DayCourseItem> {
-        val sectionMap = export.sectionTimes.associateBy { it.index }
+        val sectionMap = export.periods.associateBy { it.index }
         val items = mutableListOf<DayCourseItem>()
 
         for (event in export.events) {
@@ -203,14 +194,15 @@ object ScheduleCalculator {
         holidays: HolidayCalendarDto,
         now: LocalDateTime = LocalDateTime.now(zone),
         applyHolidayAdjustments: Boolean = true,
+        minutesBefore: Int = 15,
     ): List<LocalDateTime> {
         val today = todaySchedule(export, holidays, now, applyHolidayAdjustments)
         val date = now.toLocalDate()
         // 无课日也必须切换日期/时段；午夜触发后会继续安排新一天。
         val triggers = mutableListOf(date.plusDays(1).atStartOfDay())
-        listOf("08:00", "09:40", "10:00", "11:40", "12:00", "14:00", "15:40", "16:00", "17:40", "18:00", "19:00", "20:40")
+        listOf("12:00", "18:00")
             .forEach { parseTodayTime(date, it)?.let(triggers::add) }
-        export.sectionTimes.forEach { section ->
+        export.periods.forEach { section ->
             parseTodayTime(date, section.start)?.let(triggers::add)
             parseTodayTime(date, section.end)?.let(triggers::add)
         }
@@ -218,7 +210,7 @@ object ScheduleCalculator {
             parseTodayTime(date, course.sectionStart)?.let { triggers.add(it) }
             parseTodayTime(date, course.sectionEnd)?.let { triggers.add(it) }
             parseTodayTime(date, course.sectionStart)?.let { start ->
-                triggers.add(start.minusMinutes(15))
+                triggers.add(start.minusMinutes(minutesBefore.toLong()))
             }
         }
         return triggers.filter { it.isAfter(now) }.distinct().sorted()

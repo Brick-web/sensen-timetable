@@ -1,5 +1,6 @@
 package ren.hieu.sensenapp.data.model
 
+import ren.hieu.sensenapp.domain.SectionSchedule
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
@@ -12,7 +13,9 @@ data class ScheduleExportDto(
     @Json(name = "section_times") val sectionTimes: List<SectionTimeDto> = emptyList(),
     val events: List<CourseEventDto> = emptyList(),
     @Json(name = "display_hints") val displayHints: DisplayHintsDto? = null,
-)
+) {
+    val periods: List<SectionTimeDto> get() = sectionTimes.ifEmpty { SectionSchedule.defaults }
+}
 
 @JsonClass(generateAdapter = true)
 data class TermDto(
@@ -44,6 +47,8 @@ data class CourseEventDto(
     val weekday: Int = 1,
     val sections: List<Int> = emptyList(),
     val weeks: List<Int> = emptyList(),
+    val personalNote: String = "",
+    val personalColor: Int? = null,
     @Json(name = "week_parity") val weekParity: String = "all",
 )
 
@@ -106,4 +111,5 @@ data class TodaySchedule(
     val courses: List<DayCourseItem>,
     val nextCourse: DayCourseItem?,
     val nextCountdownLabel: String?,
+    val periods: List<SectionTimeDto> = SectionSchedule.defaults,
 )

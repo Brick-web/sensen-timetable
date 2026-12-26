@@ -34,7 +34,7 @@ object ClassReminderScheduler {
             return@withLock
         }
         val container = (app as? SenSenApplication)?.container ?: return@withLock
-        val pair = container.scheduleRepository.getExportForWidget() ?: return@withLock
+        val pair = container.scheduleRepository.getExportForWidget() ?: run { cancelAll(app); return@withLock }
         val (export, holidays) = pair
         val minutes = settings.classReminderMinutesBefore
         val triggers = ClassReminderPlanner.upcoming(
@@ -88,6 +88,13 @@ object ClassReminderScheduler {
         }
         prefs.edit().putStringSet(KEY_CODES, desired + retained).apply()
     } }
+
+    fun nextScheduled(context: Context): Long? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        return prefs.getStringSet(KEY_CODES, null).orEmpty().map { prefs.getLong("fire_$it", 0L) }
+            .filter { it > now }.minOrNull()
+    }
 
     fun cancelAll(context: Context) {
         val app = context.applicationContext

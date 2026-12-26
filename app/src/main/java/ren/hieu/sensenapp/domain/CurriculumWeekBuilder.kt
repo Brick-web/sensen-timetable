@@ -16,6 +16,8 @@ data class GridCourse(
     val endPeriod: Int,
     val span: Int,
     val colorIndex: Int,
+    val note: String = "",
+    val customColor: Int? = null,
 )
 
 data class WeekDateCell(
@@ -96,6 +98,8 @@ object CurriculumWeekBuilder {
             val last = merged.lastOrNull()
             if (last != null &&
                 last.first.weekday == item.first.weekday &&
+                last.first.personalNote == item.first.personalNote &&
+                last.first.personalColor == item.first.personalColor &&
                 last.first.name == item.first.name &&
                 last.first.teacher == item.first.teacher &&
                 last.first.location == item.first.location &&
@@ -113,6 +117,8 @@ object CurriculumWeekBuilder {
         return merged.map { (event, startPeriod, endPeriod) ->
             GridCourse(
                 id = event.id,
+                note = event.personalNote,
+                customColor = event.personalColor,
                 title = event.name.ifBlank { "未知课程" },
                 room = event.location.ifBlank { "未知教室" },
                 teacher = event.teacher,

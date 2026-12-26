@@ -27,9 +27,10 @@ object WidgetRefreshScheduler {
         applyHolidayAdjustments: Boolean = true,
     ) {
         scheduleAlarms(context, export, holidays, applyHolidayAdjustments)
-        updateAllScheduleWidgets(context)
         schedulePeriodic(context)
+        ren.hieu.sensenapp.notification.ClassSession.refresh(context)
         ClassReminderScheduler.reschedule(context)
+        updateAllScheduleWidgets(context)
     }
 
     fun schedulePeriodic(context: Context) {
@@ -55,6 +56,7 @@ object WidgetRefreshScheduler {
             holidays,
             now,
             applyHolidayAdjustments,
+            ren.hieu.sensenapp.data.prefs.SettingsStore(context).classReminderMinutesBefore,
         )
         val intent = Intent(context, WidgetAlarmReceiver::class.java)
         // 清除旧版本一次性安排的八个闹钟，改成每次触发后续排最近一个。
@@ -76,5 +78,6 @@ object WidgetRefreshScheduler {
         } catch (_: SecurityException) {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending)
         }
+        context.getSharedPreferences("health", Context.MODE_PRIVATE).edit().putLong("nextWidget", millis).apply()
     }
 }

@@ -74,6 +74,7 @@ fun SettingsSheet(
     uiState: ScheduleUiState,
     onOpenAppearance: () -> Unit,
     onOpenHolidaySettings: () -> Unit,
+    onOpenSectionSettings: () -> Unit,
     onOpenTermSettings: () -> Unit,
     onRefreshCloud: () -> Unit,
     onRefreshWidgets: () -> Unit,
@@ -82,6 +83,9 @@ fun SettingsSheet(
     onOpenResetConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val tools = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<Tool?>(null)
+    }
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -147,6 +151,14 @@ fun SettingsSheet(
                 )
                 RowSeparator()
                 SettingsRow(
+                    title = "节次与作息",
+                    icon = SettingsGlyph.Calendar,
+                    iconColor = IosTeal,
+                    value = uiState.export?.periods?.size?.let { "每天 ${it} 节" },
+                    onClick = onOpenSectionSettings,
+                )
+                RowSeparator()
+                SettingsRow(
                     title = "第一周周一",
                     icon = SettingsGlyph.Calendar,
                     iconColor = IosIndigo,
@@ -154,7 +166,14 @@ fun SettingsSheet(
                     onClick = onOpenTermSettings,
                 )
             }
-            SectionFooter("开启后会在每节课开始前 15 分钟推送通知；假期规则保存在本机，不依赖云端")
+            SectionHeader("课程助手")
+            SettingsGroup {
+                SettingsRow(Tool.Reminders.label, SettingsGlyph.Bell, IosIndigo, { tools.value = Tool.Reminders })
+                RowSeparator()
+                SettingsRow(Tool.Dates.label, SettingsGlyph.Calendar, IosPink, { tools.value = Tool.Dates })
+                RowSeparator()
+                SettingsRow(Tool.Health.label, SettingsGlyph.Widgets, IosGreen, { tools.value = Tool.Health })
+            }
 
             SectionHeader("桌面小组件")
             SettingsGroup {
@@ -178,6 +197,9 @@ fun SettingsSheet(
                     iconColor = IosPink,
                     onClick = { WidgetPinHelper.requestPin(context, ScheduleWidgetKind.WEEK) },
                 )
+                RowSeparator()
+                WidgetRow("重要日倒计时", "考试、放假、毕业等重要日期", IosOrange,
+                    onClick = { tools.value = Tool.Dates })
             }
             SectionFooter(stringResource(R.string.settings_widgets_hint))
 
@@ -213,6 +235,7 @@ fun SettingsSheet(
             Spacer(Modifier.height(36.dp))
         }
     }
+    tools.value?.let { CourseTools(it) { tools.value = null } }
 }
 
 @Composable

@@ -10,7 +10,9 @@ class ClassReminderReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_CLASS_REMINDER) return
         // 系统延迟到上课后才投递的旧提醒不再显示。
         val startEpoch = intent.getLongExtra(EXTRA_START_EPOCH, Long.MAX_VALUE)
+        val health = context.getSharedPreferences("health", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() >= startEpoch) {
+            health.edit().putLong("received", System.currentTimeMillis()).putString("delivery", "延迟到上课后，已跳过").apply()
             ren.hieu.sensenapp.widget.WidgetRefreshWorker.enqueue(context)
             return
         }
@@ -20,14 +22,17 @@ class ClassReminderReceiver : BroadcastReceiver() {
         val location = intent.getStringExtra(EXTRA_LOCATION) ?: ""
         val start = intent.getStringExtra(EXTRA_START) ?: ""
         val minutes = intent.getIntExtra(EXTRA_MINUTES_BEFORE, settings.classReminderMinutesBefore)
-        SenSenNotifications.showClassReminder(
+        if (minutes != settings.classReminderMinutesBefore) return
+        val sent = SenSenNotifications.showClassReminder(
             context = context,
             requestCode = intent.getIntExtra(EXTRA_REQUEST_CODE, 0),
             courseName = name,
             location = location,
             startLabel = start,
-            minutesBefore = minutes,
+            minutesBefore = ((startEpoch - System.currentTimeMillis() + 59999L) / 60000L).coerceIn(1L, minutes.toLong()).toInt(),
         )
+        health.edit().putString("delivery", if (sent) "已提交通知" else "通知被拦截")
+            .putLong("received", System.currentTimeMillis()).apply()
         ren.hieu.sensenapp.widget.WidgetRefreshWorker.enqueue(context)
     }
 

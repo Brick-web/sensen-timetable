@@ -36,6 +36,7 @@ object SenSenNotifications {
             setShowBadge(true)
         }
         manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(NotificationChannel("in_class", "上课中", NotificationManager.IMPORTANCE_LOW))
 
     }
 
@@ -62,8 +63,9 @@ object SenSenNotifications {
         location: String,
         startLabel: String,
         minutesBefore: Int,
-    ) {
-        if (!canPostClassReminder(context)) return
+        test: Boolean = false,
+    ): Boolean {
+        if (!canPostClassReminder(context)) return false
         ensureChannels(context.applicationContext)
         val app = context.applicationContext
         val open = Intent(app, MainActivity::class.java).apply {
@@ -78,11 +80,12 @@ object SenSenNotifications {
         val place = location.ifBlank { "地点待定" }
         val notification = NotificationCompat.Builder(app, CHANNEL_CLASS)
             .setSmallIcon(R.drawable.ic_stat_schedule)
-            .setContentTitle("即将上课：$courseName")
-            .setContentText("${minutesBefore} 分钟后（$startLabel 开始）· $place")
+            .setContentTitle(if (test) "森森课表 · 提醒测试" else "即将上课：$courseName")
+            .setTimeoutAfter(if (test) 15000L else minutesBefore * 60000L)
+            .setContentText(if (test) "已收到课前提醒测试" else "${minutesBefore} 分钟后（$startLabel 开始）· $place")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "${minutesBefore} 分钟后开始（$startLabel）\n$place",
+                    if (test) "已收到课前提醒测试" else "${minutesBefore} 分钟后开始（$startLabel）\n$place",
                 ),
             )
             .setContentIntent(pending)
@@ -93,9 +96,10 @@ object SenSenNotifications {
             .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
             .build()
         try {
-            NotificationManagerCompat.from(app).notify(NOTIFICATION_ID_BASE + requestCode % 500, notification)
+            NotificationManagerCompat.from(app).notify(if (test) 8765 else NOTIFICATION_ID_BASE + requestCode % 500, notification)
+            return true
         } catch (_: SecurityException) {
-            // 权限可能在检查后被撤销，不能让广播崩溃。
+            return false
         }
     }
 

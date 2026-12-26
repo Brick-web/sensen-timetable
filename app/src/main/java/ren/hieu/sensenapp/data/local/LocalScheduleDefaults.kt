@@ -27,6 +27,7 @@ object LocalScheduleDefaults {
                 currentWeek = currentWeek,
             ),
             source = SourceDto(revision = "local", fetchedAt = nowIso(now)),
+            sectionTimes = ren.hieu.sensenapp.domain.SectionSchedule.defaults,
             events = emptyList(),
         )
     }

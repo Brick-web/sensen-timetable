@@ -30,11 +30,13 @@ internal class WidgetColors(appearance: Appearance) {
     val bannerBg = provider { it.highlight }
     val bannerText = provider { it.primary }
 
+    fun fill(index: Int, custom: Int?) = provider { custom?.let(it::custom)?.fill ?: it.course(index).fill }
+    fun ink(index: Int, custom: Int?) = provider { custom?.let(it::custom)?.ink ?: it.course(index).ink }
     fun courseFill(index: Int) = provider { it.course(index).fill }
     fun courseInk(index: Int) = provider { it.course(index).ink }
-    fun courseBorder(index: Int): ColorProvider? =
+    fun courseBorder(index: Int, custom: Int? = null): ColorProvider? =
         if (day.appearance.cardStyle == CardStyle.Outline) {
-            provider { requireNotNull(it.course(index).border) }
+            provider { requireNotNull((custom?.let(it::custom) ?: it.course(index)).border) }
         } else null
 }
 

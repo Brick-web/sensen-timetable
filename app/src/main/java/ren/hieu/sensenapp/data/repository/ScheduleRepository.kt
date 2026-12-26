@@ -1,5 +1,6 @@
 package ren.hieu.sensenapp.data.repository
 
+import ren.hieu.sensenapp.data.model.SectionTimeDto
 import android.content.Context
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.CancellationException
@@ -107,6 +108,14 @@ class ScheduleRepository(
         saveScheduleExport(export.copy(events = events))
     }
 
+    suspend fun saveSectionTimes(rows: List<SectionTimeDto>): Result<Unit> {
+        val export = getScheduleExport() ?: return Result.failure(IllegalStateException("本地课表不存在"))
+        val lastUsed = export.events.maxOfOrNull { it.sections.maxOrNull() ?: 0 } ?: 0
+        val error = ren.hieu.sensenapp.domain.SectionSchedule.validate(rows, lastUsed)
+        if (error != null) return Result.failure(IllegalArgumentException(error))
+        return saveScheduleExport(export.copy(sectionTimes = rows))
+    }
+
     suspend fun updateTermFirstMonday(firstMonday: String): Result<Unit> = withContext(Dispatchers.IO) {
         val export = getScheduleExport()
             ?: return@withContext Result.failure(IllegalStateException("本地课表不存在"))
@@ -188,6 +197,8 @@ class ScheduleRepository(
         sessionStore.clear()
         _today.value = null
         ClassReminderScheduler.cancelAll(appContext)
+        ren.hieu.sensenapp.notification.ClassSession.refresh(appContext)
+        refreshWidgetAppearance()
         ensureLocalSchedule()
     }
 

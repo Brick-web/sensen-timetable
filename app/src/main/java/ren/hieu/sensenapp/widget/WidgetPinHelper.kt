@@ -19,6 +19,7 @@ enum class ScheduleWidgetKind {
     PERIOD,
     FULL_DAY,
     WEEK,
+    COUNTDOWN,
 }
 
 object WidgetPinHelper {
@@ -46,6 +47,7 @@ object WidgetPinHelper {
         val component = when (kind) {
             ScheduleWidgetKind.PERIOD -> ComponentName(appContext, PeriodScheduleGlanceReceiver::class.java)
             ScheduleWidgetKind.FULL_DAY -> ComponentName(appContext, FullDayScheduleGlanceReceiver::class.java)
+            ScheduleWidgetKind.COUNTDOWN -> ComponentName(appContext, CountdownGlanceReceiver::class.java)
             ScheduleWidgetKind.WEEK -> ComponentName(appContext, WeekScheduleGlanceReceiver::class.java)
         }
         val callback = PendingIntent.getBroadcast(

@@ -4,6 +4,7 @@ import ren.hieu.sensenapp.domain.GridCourse
 import ren.hieu.sensenapp.domain.WeekDateCell
 
 data class WeekWidgetData(
+    val periodCount: Int = ren.hieu.sensenapp.domain.SectionSchedule.defaults.size,
     val weekNum: Int,
     val weekRangeText: String,
     /** index 0 = 周一 … 6 = 周日，已应用调休映射 */

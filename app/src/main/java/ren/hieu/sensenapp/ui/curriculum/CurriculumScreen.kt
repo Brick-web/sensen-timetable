@@ -1,5 +1,9 @@
 package ren.hieu.sensenapp.ui.curriculum
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import ren.hieu.sensenapp.domain.SectionSchedule
+import ren.hieu.sensenapp.data.model.SectionTimeDto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +52,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import ren.hieu.sensenapp.data.model.HolidayCalendarDto
 import ren.hieu.sensenapp.data.model.ScheduleExportDto
+import ren.hieu.sensenapp.domain.visibleDays
+import ren.hieu.sensenapp.domain.visiblePeriods
+import ren.hieu.sensenapp.domain.detail
+import ren.hieu.sensenapp.domain.AppearancePreset
+import ren.hieu.sensenapp.ui.settings.ScheduleBackdrop
+import androidx.compose.ui.graphics.Brush
 import ren.hieu.sensenapp.domain.Appearance
 import ren.hieu.sensenapp.domain.CurriculumWeekBuilder
 import ren.hieu.sensenapp.domain.GridCourse
@@ -76,21 +86,6 @@ import ren.hieu.sensenapp.ui.theme.SenSenTextSecondary
 import ren.hieu.sensenapp.ui.theme.SenSenToolbarBg
 import ren.hieu.sensenapp.ui.theme.SenSenToolbarBorder
 
-private val periods = listOf(
-    PeriodRow(1, "08:00", "08:45"),
-    PeriodRow(2, "08:55", "09:40"),
-    PeriodRow(3, "10:00", "10:45"),
-    PeriodRow(4, "10:55", "11:40"),
-    PeriodRow(5, "14:00", "14:45"),
-    PeriodRow(6, "14:55", "15:40"),
-    PeriodRow(7, "16:00", "16:45"),
-    PeriodRow(8, "16:55", "17:40"),
-    PeriodRow(9, "19:00", "19:45"),
-    PeriodRow(10, "19:55", "20:40"),
-)
-
-private data class PeriodRow(val index: Int, val start: String, val end: String)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurriculumScreen(
@@ -112,6 +107,9 @@ fun CurriculumScreen(
     onOpenAppearance: () -> Unit,
     onOpenHolidaySettings: () -> Unit,
     onCloseHolidaySettings: () -> Unit,
+    onOpenSectionSettings: () -> Unit,
+    onCloseSectionSettings: () -> Unit,
+    onSaveSectionTimes: (List<SectionTimeDto>) -> Unit,
     onOpenTermSettings: () -> Unit,
     onCloseTermSettings: () -> Unit,
     onSaveTermFirstMonday: (String) -> Unit,
@@ -127,6 +125,7 @@ fun CurriculumScreen(
     onWeekFromPager: (Int) -> Unit,
 ) {
     val export = uiState.export
+    val periods = export?.periods ?: SectionSchedule.defaults
     if (export == null && uiState.isLoading) {
         Box(Modifier.fillMaxSize().background(SenSenBg), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = SenSenAccent)
@@ -172,31 +171,45 @@ fun CurriculumScreen(
                 .collect { page -> latestOnWeekFromPager.value(page + 1) }
         }
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) { page ->
-            val weekNum = page + 1
-            val dates = export?.let {
-                CurriculumWeekBuilder.weekDates(it.term.firstMonday, weekNum)
-            } ?: emptyList()
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val headerHeight = 44.dp
-                val rowHeight = (maxHeight - headerHeight).coerceAtLeast(32.dp) / 10
-                WeekTimetable(
-                    export = export,
-                    weekNum = weekNum,
-                    holidays = uiState.holidays,
-                    applyHolidayAdjustments = uiState.holidayAdjustmentsEnabled,
-                    weekDates = dates,
-                    headerHeight = headerHeight,
-                    rowHeight = rowHeight,
-                    onCourseClick = onCourseClick,
-                    onBlankCellClick = { weekday, period -> onBlankCellClick(weekday, period) },
-                    modifier = Modifier.fillMaxSize(),
-                )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            ScheduleBackdrop(Modifier.matchParentSize())
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                val weekNum = page + 1
+                val dates = export?.let {
+                    CurriculumWeekBuilder.weekDates(it.term.firstMonday, weekNum)
+                } ?: emptyList()
+                val style = uiState.appearance
+                    val columns = remember(export, weekNum, uiState.holidays, uiState.holidayAdjustmentsEnabled) {
+                    (1..7).associateWith { day ->
+                        if (export == null) emptyList() else CurriculumWeekBuilder.coursesForColumn(
+                            export, weekNum, day, uiState.holidays, uiState.holidayAdjustmentsEnabled)
+                    }
+                }
+                val days = style.visibleDays(columns)
+                val shown = periods.take(style.visiblePeriods(periods.map { it.start }, days.flatMap { columns.getValue(it) }))
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val headerHeight = 44.dp
+                    val rowHeight = ((maxHeight - headerHeight) / shown.size).coerceAtLeast(40.dp)
+                    WeekTimetable(
+                        periods = shown,
+                        columns = columns,
+                        days = days,
+                        export = export,
+                        weekNum = weekNum,
+                        holidays = uiState.holidays,
+                        applyHolidayAdjustments = uiState.holidayAdjustmentsEnabled,
+                        weekDates = dates,
+                        headerHeight = headerHeight,
+                        rowHeight = rowHeight,
+                        onCourseClick = onCourseClick,
+                        onBlankCellClick = { weekday, period -> onBlankCellClick(weekday, period) },
+                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .height(headerHeight + rowHeight * shown.size),
+                    )
+                }
             }
         }
     }
@@ -221,6 +234,7 @@ fun CurriculumScreen(
 
     uiState.courseEditor?.let { request ->
         CourseEditorSheet(
+            maxPeriod = periods.size,
             request = request,
             maxWeek = uiState.maxWeek,
             onSave = onSaveCourse,
@@ -234,6 +248,7 @@ fun CurriculumScreen(
             uiState = uiState,
             onOpenAppearance = onOpenAppearance,
             onOpenHolidaySettings = onOpenHolidaySettings,
+            onOpenSectionSettings = onOpenSectionSettings,
             onOpenTermSettings = onOpenTermSettings,
             onRefreshCloud = onRefreshCloud,
             onRefreshWidgets = onRefreshWidgets,
@@ -250,6 +265,13 @@ fun CurriculumScreen(
             onAdd = onAddHolidayMapping,
             onRemove = onRemoveHolidayMapping,
             onDismiss = onCloseHolidaySettings,
+        )
+    }
+
+    if (uiState.showSectionSettings && export != null) {
+        ren.hieu.sensenapp.ui.settings.SectionSettingsSheet(
+            periods, export.events.maxOfOrNull { it.sections.maxOrNull() ?: 0 } ?: 0,
+            onSaveSectionTimes, onCloseSectionSettings,
         )
     }
 
@@ -353,6 +375,9 @@ private fun ToolbarIconButton(
 
 @Composable
 private fun WeekTimetable(
+    days: List<Int>,
+    columns: Map<Int, List<GridCourse>>,
+    periods: List<SectionTimeDto>,
     export: ScheduleExportDto?,
     weekNum: Int,
     holidays: HolidayCalendarDto?,
@@ -378,14 +403,14 @@ private fun WeekTimetable(
                 Modifier
                     .height(headerHeight)
                     .fillMaxWidth()
-                    .border(width = 0.5.dp, color = SenSenGridLine),
+                    .border(width = 0.5.dp, color = if (LocalAppearanceColors.current.appearance.grid) SenSenGridLine else Color.Transparent),
             )
             periods.forEach { p ->
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .border(width = 0.5.dp, color = SenSenGridLine),
+                        .border(width = 0.5.dp, color = if (LocalAppearanceColors.current.appearance.grid) SenSenGridLine else Color.Transparent),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -402,18 +427,10 @@ private fun WeekTimetable(
                 .fillMaxHeight()
                 .fillMaxWidth(),
         ) {
-            (1..7).forEach { day ->
+            days.forEach { day ->
                 val dayIndex = day - 1
                 val dateCell = weekDates.getOrNull(dayIndex)
-                val columnCourses = remember(export, weekNum, day, holidays, applyHolidayAdjustments) {
-                    if (export == null) emptyList() else CurriculumWeekBuilder.coursesForColumn(
-                        export = export,
-                        weekNum = weekNum,
-                        columnWeekday = day,
-                        holidays = holidays,
-                        applyHolidayAdjustments = applyHolidayAdjustments,
-                    )
-                }
+                val columnCourses = columns.getValue(day)
                 val holidayHighlight = if (export != null) {
                     CurriculumWeekBuilder.columnHolidayHighlight(
                         export = export,
@@ -426,6 +443,7 @@ private fun WeekTimetable(
                     ScheduleCalculator.DayHolidayHighlight.None
                 }
                 DayColumn(
+                    periodCount = periods.size,
                     dayLabel = weekdayLabels[dayIndex],
                     weekday = day,
                     dateCell = dateCell,
@@ -444,6 +462,7 @@ private fun WeekTimetable(
 
 @Composable
 private fun DayColumn(
+    periodCount: Int,
     dayLabel: String,
     weekday: Int,
     dateCell: WeekDateCell?,
@@ -467,7 +486,7 @@ private fun DayColumn(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .border(width = 0.5.dp, color = SenSenGridLine),
+            .border(width = 0.5.dp, color = if (LocalAppearanceColors.current.appearance.grid) SenSenGridLine else Color.Transparent),
     ) {
         Column(Modifier.fillMaxSize()) {
             Column(
@@ -493,7 +512,7 @@ private fun DayColumn(
                     )
                 }
             }
-            repeat(10) { index ->
+            repeat(periodCount) { index ->
                 val period = index + 1
                 val clickable = !occupiedPeriods.contains(period)
                 Box(
@@ -507,7 +526,7 @@ private fun DayColumn(
                                 Modifier
                             },
                         )
-                        .border(width = 0.5.dp, color = SenSenGridLine),
+                        .border(width = 0.5.dp, color = if (LocalAppearanceColors.current.appearance.grid) SenSenGridLine else Color.Transparent),
                 )
             }
         }
@@ -517,7 +536,8 @@ private fun DayColumn(
             val height = rowHeight * course.span - cellInset * 2
             CourseTile(
                 title = course.title,
-                room = course.room,
+                room = LocalAppearanceColors.current.appearance.detail(course),
+                customColor = course.customColor,
                 colorIndex = course.colorIndex,
                 onClick = { onCourseClick(course) },
                 modifier = Modifier
@@ -536,14 +556,20 @@ internal fun CourseTile(
     room: String,
     colorIndex: Int,
     modifier: Modifier = Modifier,
+    customColor: Int? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val card = LocalAppearanceColors.current.course(colorIndex)
-    val shape = RoundedCornerShape(6.dp)
+    val colors = LocalAppearanceColors.current
+    val a = colors.appearance
+    val card = customColor?.let(colors::custom) ?: colors.course(colorIndex)
+    val shape = RoundedCornerShape(a.radius.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(card.fill)
+            .background(card.fill.copy(alpha = a.opacity / 100f))
+            .then(if (a.preset == AppearancePreset.Glass) Modifier.background(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.Transparent)))
+                .border(1.dp, Color.White.copy(alpha = .52f), shape) else Modifier)
             .then(if (card.border != null) Modifier.border(1.dp, card.border, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 2.5.dp, vertical = 4.dp),
@@ -572,12 +598,14 @@ private val cardRoomStyle = TextStyle(
  */
 @Composable
 private fun CourseCardContent(title: String, room: String, ink: Color) {
+        val font = LocalAppearanceColors.current.appearance.font
+    val titleStyle = cardTitleStyle.copy(fontSize = font.sp, lineHeight = (font * 1.18f).sp, color = ink)
     Layout(
         modifier = Modifier.fillMaxSize(),
         content = {
             BasicText(
                 text = title,
-                style = cardTitleStyle.copy(color = ink),
+                style = titleStyle,
                 overflow = TextOverflow.Ellipsis,
             )
             if (room.isNotBlank()) {
@@ -587,7 +615,7 @@ private fun CourseCardContent(title: String, room: String, ink: Color) {
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = 8.sp,
-                        maxFontSize = 10.5.sp,
+                        maxFontSize = (font * .87f).coerceAtLeast(8.5f).sp,
                         stepSize = 0.5.sp,
                     ),
                 )
@@ -597,7 +625,7 @@ private fun CourseCardContent(title: String, room: String, ink: Color) {
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val maxHeight = constraints.maxHeight
         val gap = 2.dp.roundToPx()
-        val titleLine = cardTitleStyle.lineHeight.roundToPx()
+        val titleLine = titleStyle.lineHeight.roundToPx()
         val roomPlaceable = measurables.getOrNull(1)?.measure(
             loose.copy(maxHeight = (maxHeight - titleLine - gap).coerceAtLeast(0)),
         )
